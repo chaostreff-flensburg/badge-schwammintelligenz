@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Schwammhirn programmieren</title>
 <link rel="stylesheet" href="vendor/codemirror/codemirror.css">
+<link rel="stylesheet" href="vendor/mingcute/Mingcute.css">
 <style>
   :root { color-scheme: dark; --bg: #1a1a14; --fg: #f2e9c9; --dim: #8a8468; --yel: #f0c419; --card: #26251c; --ok: #7fd67a; --err: #ff7b6b; --blue: #7fc8ff; --lock: #4a483a; }
   * { box-sizing: border-box; }
@@ -23,6 +24,10 @@
   .hint { color: var(--dim); font-size: .9rem; }
   code { font: .92em ui-monospace, monospace; background: #111; padding: 1px 5px; border-radius: 4px; color: #ffe9a0; }
   summary { cursor: pointer; }
+  .ic { line-height: 1; vertical-align: -.125em; }
+  .ic.ic::before { color: inherit; } /* MingCute.css färbt sonst alles dunkelblau */
+  /* Behälter mit nur einem Icon: als Flex-Item gilt vertical-align nicht, das Icon sitzt genau mittig */
+  .node, .avatars button, .lvlbadge b, .toast .big, .badgegrid div .e { display: flex; align-items: center; justify-content: center; }
 
   /* Kopf */
   header { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; margin-bottom: 12px; }
@@ -75,7 +80,7 @@
   ol.steps { list-style: none; display: flex; gap: 0; padding: 0; margin: 0 0 14px; border-bottom: 2px solid #3d3b2c; }
   ol.steps li { padding: 6px 14px; margin-bottom: -2px; border-bottom: 3px solid transparent; color: var(--dim); cursor: pointer; font-size: .95rem; }
   ol.steps li.active { color: var(--fg); border-bottom-color: var(--yel); font-weight: 600; }
-  ol.steps li.done::after { content: ' ✓'; color: var(--ok); }
+  ol.steps li.done::after { content: '\eb81'; font-family: 'MingCute'; margin-left: .3em; vertical-align: -.125em; color: var(--ok); } /* mgc_check_line */
   ol.steps li.locked { opacity: .4; cursor: default; }
   .step p { margin: 8px 0; }
   .step ul, .step ol { margin: 8px 0; padding-left: 24px; }
@@ -182,16 +187,16 @@
 <body>
 <header>
   <div class="brand">
-    <h1>🧑‍💻 Schwammhirn programmieren</h1>
-    <a href="index.html" class="hint">← zur Steuerung</a>
+    <h1><i class="ic mgc_code_line"></i> Schwammhirn programmieren</h1>
+    <a href="index.html" class="hint"><i class="ic mgc_arrow_left_line"></i> zur Steuerung</a>
   </div>
   <button class="player" id="profileBtn" title="Dein Profil, Ränge und Abzeichen">
-    <span class="avatar" id="avatar">🧽</span>
+    <span class="avatar" id="avatar"><i class="ic mgc_brain_line"></i></span>
     <span class="who"><b id="playerName">Gast</b><small id="rankName"></small><span class="xpbar"><i id="xpFill"></i></span></span>
   </button>
   <div class="stat" title="Dein Level"><small>LEVEL</small><b id="levelNow">1</b><small id="levelMax">/15</small></div>
-  <div class="stat" title="Gesammelte Sterne">⭐ <b id="starCount">0</b></div>
-  <button id="connBtn">🔌 Badge verbinden</button>
+  <div class="stat" title="Gesammelte Sterne"><i class="ic mgc_star_fill"></i> <b id="starCount">0</b></div>
+  <button id="connBtn"><i class="ic mgc_plugin_line"></i> Badge verbinden</button>
 </header>
 
 <div class="card" id="selftestCard" hidden><b>Selbsttest</b><pre id="selftest"></pre></div>
@@ -214,30 +219,30 @@
       <div class="step" id="stepLearn">
         <div id="lessonInfo"></div>
         <pre class="py" id="lessonExample"></pre>
-        <button id="runExample">▶ Beispiel ausprobieren</button>
-        <details class="fold" id="mathBox"><summary>🧮 Mathe-Ecke</summary><div id="lessonMath"></div></details>
-        <div class="stepnext"><button class="primary" id="toTask">Weiter zur Challenge →</button></div>
+        <button id="runExample"><i class="ic mgc_play_line"></i> Beispiel ausprobieren</button>
+        <details class="fold" id="mathBox"><summary><i class="ic mgc_formula_line"></i> Mathe-Ecke</summary><div id="lessonMath"></div></details>
+        <div class="stepnext"><button class="primary" id="toTask">Weiter zur Challenge <i class="ic mgc_arrow_right_line"></i></button></div>
       </div>
 
       <div class="step" id="stepWarm">
-        <div class="task warm"><b>🔥 Aufwärmen</b><div id="lessonWarmup"></div></div>
+        <div class="task warm"><b><i class="ic mgc_fire_line"></i> Aufwärmen</b><div id="lessonWarmup"></div></div>
         <p class="hint">Schreib den Code rechts in den Editor. Danach geht es mit der Challenge weiter.</p>
       </div>
 
       <div class="step" id="stepTask">
-        <div class="solvedbar" id="solvedBar">🎉 Geschafft!<button class="primary" id="nextFromSolved">Nächstes Level →</button></div>
-        <div class="task"><b>🎯 Challenge</b><div id="lessonChallenge"></div></div>
+        <div class="solvedbar" id="solvedBar"><i class="ic mgc_celebrate_line"></i> Geschafft!<button class="primary" id="nextFromSolved">Nächstes Level <i class="ic mgc_arrow_right_line"></i></button></div>
+        <div class="task"><b><i class="ic mgc_target_line"></i> Challenge</b><div id="lessonChallenge"></div></div>
         <div class="help" id="helpBox">
-          <b>🧭 Hilfe</b>
+          <b><i class="ic mgc_compass_line"></i> Hilfe</b>
           <div id="lessonHints"></div>
           <details id="solutionBox">
-            <summary id="solutionSummary">🔑 Lösung</summary>
+            <summary id="solutionSummary"><i class="ic mgc_key_2_line"></i> Lösung</summary>
             <p class="hint" id="solutionLock"></p>
             <div id="solutionWrap" hidden><pre class="py" id="lessonSolution"></pre></div>
           </details>
         </div>
         <details class="fold profi" id="bonusBox">
-          <summary>⭐ Profi-Aufgabe (freiwillig)</summary>
+          <summary><i class="ic mgc_star_line"></i> Profi-Aufgabe (freiwillig)</summary>
           <div id="lessonBonus"></div>
           <label><input type="checkbox" id="bonusDone"> Geschafft! (+50 XP, ehrlich abhaken)</label>
         </details>
@@ -246,78 +251,78 @@
     </article>
 
     <div class="card" id="cheat">
-      <b>📖 Spickzettel</b> <span class="hint">alles, was du bis jetzt gelernt hast</span>
+      <b><i class="ic mgc_book_6_line"></i> Spickzettel</b> <span class="hint">alles, was du bis jetzt gelernt hast</span>
       <table class="api" id="cheatTable"></table>
     </div>
   </section>
 
   <section id="bench" class="card">
     <div class="row toolbar">
-      <button class="primary" id="run">▶ Start</button>
-      <button id="stop" disabled>■ Stop</button>
-      <button id="reset" title="Editor auf den Startcode dieses Levels zurücksetzen">↺ Startcode</button>
+      <button class="primary" id="run"><i class="ic mgc_play_line"></i> Start</button>
+      <button id="stop" disabled><i class="ic mgc_stop_line"></i> Stop</button>
+      <button id="reset" title="Editor auf den Startcode dieses Levels zurücksetzen"><i class="ic mgc_refresh_anticlockwise_1_line"></i> Startcode</button>
       <span id="runState" class="hint">Strg+Enter startet</span>
-      <button id="toLesson" onclick="document.getElementById('lesson').scrollIntoView({ behavior: 'smooth' })">📖 Aufgabe</button>
+      <button id="toLesson" onclick="document.getElementById('lesson').scrollIntoView({ behavior: 'smooth' })"><i class="ic mgc_book_6_line"></i> Aufgabe</button>
     </div>
     <div id="editor"></div>
     <canvas id="brain" width="900"></canvas>
     <div class="row" style="margin-top:6px">
       <span id="ledInfo" class="hint"></span>
-      <button id="btnTaster" title="Taster drücken (oder Leertaste)">🔘 Taster</button>
+      <button id="btnTaster" title="Taster drücken (oder Leertaste)"><i class="ic mgc_finger_press_line"></i> Taster</button>
     </div>
     <pre id="console"><span class="sys">Ausgabe von print() erscheint hier.</span></pre>
   </section>
 </main>
 
-<button class="primary" id="toBench" onclick="document.getElementById('bench').scrollIntoView({ behavior: 'smooth' })">✏️ Zum Editor</button>
+<button class="primary" id="toBench" onclick="document.getElementById('bench').scrollIntoView({ behavior: 'smooth' })"><i class="ic mgc_edit_2_line"></i> Zum Editor</button>
 
 <!-- Willkommen: Name und kurze Einführung -->
 <dialog id="welcomeDlg">
-  <h2>🧠 Willkommen im Schwammhirn-Labor!</h2>
+  <h2><i class="ic mgc_brain_line"></i> Willkommen im Schwammhirn-Labor!</h2>
   <p>Hier lernst du <b>Programmieren mit Python</b>. Dein Code bringt die 110 LEDs auf dem Schwammhirn zum Leuchten.</p>
   <ul>
-    <li>🎮 <b>15 Level</b>, eins nach dem anderen</li>
-    <li>⭐ Sammle Sterne, XP und Abzeichen</li>
-    <li>🧭 Hängst du fest? Es gibt immer Hilfe.</li>
+    <li><i class="ic mgc_game_1_line"></i> <b>15 Level</b>, eins nach dem anderen</li>
+    <li><i class="ic mgc_star_line"></i> Sammle Sterne, XP und Abzeichen</li>
+    <li><i class="ic mgc_compass_line"></i> Hängst du fest? Es gibt immer Hilfe.</li>
   </ul>
   <label for="welcomeName"><b>Wie heißt du?</b></label>
   <input type="text" id="welcomeName" maxlength="20" placeholder="Dein Name oder Spitzname" autocomplete="off">
   <p style="margin:12px 0 0"><b>Such dir ein Gesicht aus:</b></p>
   <div class="avatars" id="welcomeAvatars"></div>
   <p class="hint">Name und Fortschritt bleiben nur hier in diesem Browser gespeichert.</p>
-  <div class="dlgbtns"><button class="primary" id="welcomeGo" disabled>Los geht's! 🚀</button></div>
+  <div class="dlgbtns"><button class="primary" id="welcomeGo" disabled>Los geht's! <i class="ic mgc_rocket_line"></i></button></div>
 </dialog>
 
 <!-- Level geschafft -->
 <dialog id="levelDlg">
-  <div style="font-size:2.4rem">🎉</div>
+  <div style="font-size:2.4rem"><i class="ic mgc_celebrate_line"></i></div>
   <div class="bigtitle" id="ldTitle">LEVEL 1 GESCHAFFT!</div>
-  <div class="bigstars" id="ldStars"><span>★</span><span>★</span><span>★</span></div>
+  <div class="bigstars" id="ldStars"><span><i class="ic mgc_star_fill"></i></span><span><i class="ic mgc_star_fill"></i></span><span><i class="ic mgc_star_fill"></i></span></div>
   <div class="gain" id="ldXp">+150 XP</div>
   <p id="ldText"></p>
   <p id="ldRank" style="font-weight:700;color:var(--yel)"></p>
   <div class="dlgbtns">
     <button id="ldStay">Hierbleiben</button>
-    <button class="primary" id="ldNext">Weiter →</button>
+    <button class="primary" id="ldNext">Weiter <i class="ic mgc_arrow_right_line"></i></button>
   </div>
 </dialog>
 
 <!-- Badge verbinden -->
 <dialog id="connDlg">
-  <h2>🔌 Badge verbinden</h2>
+  <h2><i class="ic mgc_plugin_line"></i> Badge verbinden</h2>
   <div id="connOff">
     <p>Dann läuft dein Programm live auf dem echten Schwammhirn.</p>
     <div class="choice">
-      <button id="connUsb">🔌 Mit USB-Kabel<small>Chrome oder Edge am Computer</small></button>
-      <button id="connBle">📶 Mit Bluetooth<small>Chrome oder Edge, Android, iPhone mit der App „Bluefy“</small></button>
+      <button id="connUsb"><i class="ic mgc_usb_line"></i> Mit USB-Kabel<small>Chrome oder Edge am Computer</small></button>
+      <button id="connBle"><i class="ic mgc_bluetooth_line"></i> Mit Bluetooth<small>Chrome oder Edge, Android, iPhone mit der App „Bluefy“</small></button>
     </div>
   </div>
   <div id="connOn">
     <p id="connState"></p>
     <div class="choice">
-      <button data-action="badge-name">📛 Meinen Namen dauerhaft aufs Badge<small>läuft dann als Laufschrift, auch ohne Computer</small></button>
-      <button id="release">🧠 Badge freigeben<small>zeigt wieder seine eigenen Animationen, ▶ Start holt dein Programm zurück</small></button>
-      <button id="disconnect">✖ Trennen</button>
+      <button data-action="badge-name"><i class="ic mgc_IDcard_line"></i> Meinen Namen dauerhaft aufs Badge<small>läuft dann als Laufschrift, auch ohne Computer</small></button>
+      <button id="release"><i class="ic mgc_brain_line"></i> Badge freigeben<small>zeigt wieder seine eigenen Animationen, <i class="ic mgc_play_line"></i> Start holt dein Programm zurück</small></button>
+      <button id="disconnect"><i class="ic mgc_close_line"></i> Trennen</button>
     </div>
   </div>
   <div class="dlgbtns"><button class="primary" data-close>Schließen</button></div>
@@ -327,7 +332,7 @@
 <dialog id="profileDlg">
   <h2><span id="pdAvatar"></span> <span id="pdName"></span></h2>
   <p id="pdStats" class="hint" style="margin:0"></p>
-  <h3>🏅 Abzeichen</h3>
+  <h3><i class="ic mgc_medal_line"></i> Abzeichen</h3>
   <div class="badgegrid" id="badgeGrid"></div>
   <h3>Ränge</h3>
   <div class="ranks" id="pdRanks"></div>
@@ -341,7 +346,7 @@
 
 <!-- Abmelden: krasse Bestätigung -->
 <dialog id="logoutDlg">
-  <h2>⚠️ Wirklich abmelden?</h2>
+  <h2><i class="ic mgc_alert_line"></i> Wirklich abmelden?</h2>
   <div class="warnbox">
     Beim Abmelden wird <b>alles gelöscht</b>: dein Name, alle geschafften Level, Sterne, XP,
     Abzeichen und dein gespeicherter Code. Das kann man <b>nicht rückgängig</b> machen!
@@ -372,6 +377,7 @@
 <script src="vendor/codemirror/matchbrackets.js"></script>
 <script src="vendor/codemirror/closebrackets.js"></script>
 <script src="vendor/codemirror/runmode.js"></script>
+<script src="icons.js"></script>
 <script src="lessons.js"></script>
 <script src="game.js"></script>
 <script src="code.js"></script>

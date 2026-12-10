@@ -28,7 +28,7 @@ const CHEAT = [
   ['for', 'for nr in range(5):', 'wiederholt den eingerückten Code, nr ist 0, 1, 2, 3, 4'],
   ['mathe', 'range(0, 110, 3)', 'zählen mit Start, Ende und Schrittweite'],
   ['mathe', '17 % 5', 'Rest beim Teilen (hier 2)'],
-  ['while', 'while True:', 'wiederholt für immer, bis ■ Stop'],
+  ['while', 'while True:', `wiederholt für immer, bis ${icon('stop')} Stop`],
   ['while', 'fill(255), clear()', 'alle LEDs an, alle aus'],
   ['listen', 'form = [3, 17]', 'Liste, form[0] ist der erste Eintrag, len(form) die Länge'],
   ['schlange', 'form.append(x), form.pop(0)', 'hinten anhängen, vorne herausnehmen'],
@@ -103,10 +103,14 @@ function highlight(pre, code) {
 // --- Ausgabe ---------------------------------------------------------------------------
 const con = $('console');
 function conClear() { con.textContent = ''; }
-function conAppend(text, cls) {
+// ic: Icon vor dem Text (hinter führenden Zeilenumbrüchen)
+function conAppend(text, cls, ic) {
   const span = document.createElement('span');
   if (cls) span.className = cls;
-  span.textContent = text;
+  if (ic) {
+    const nl = text.match(/^\n*/)[0];
+    span.append(nl, iconEl(ic), ' ' + text.slice(nl.length));
+  } else span.textContent = text;
   con.appendChild(span);
   while (con.childNodes.length > 1500) con.removeChild(con.firstChild);
   con.scrollTop = con.scrollHeight;
@@ -115,12 +119,12 @@ function conAppend(text, cls) {
 // --- Spieler, Level-Leiste, Spickzettel ---------------------------------------------------------
 function renderPlayer() {
   const p = Game.profile, xp = Game.totalXp(), r = Game.rankOf(xp);
-  $('avatar').textContent = p?.avatar || '🧽';
+  $('avatar').innerHTML = icon(p?.avatar || 'brain');
   $('playerName').textContent = p?.name || 'Gast';
-  $('rankName').textContent = `${r.emoji} ${r.name} · ${xp} XP`;
+  $('rankName').innerHTML = `${icon(r.icon)} ${r.name} · ${xp} XP`;
   $('xpFill').style.width = (r.next ? 100 * (xp - r.xp) / (r.next.xp - r.xp) : 100) + '%';
-  $('profileBtn').title = r.next ? `Noch ${r.next.xp - xp} XP bis ${r.next.emoji} ${r.next.name}` : 'Höchster Rang!';
-  $('levelNow').textContent = Game.solvedCount() === Game.LEVELS.length ? '✓' : Game.currentIndex() + 1;
+  $('profileBtn').title = r.next ? `Noch ${r.next.xp - xp} XP bis ${r.next.name}` : 'Höchster Rang!';
+  $('levelNow').innerHTML = Game.solvedCount() === Game.LEVELS.length ? icon('check') : Game.currentIndex() + 1;
   $('levelMax').textContent = '/' + Game.LEVELS.length;
   $('starCount').textContent = Game.totalStars();
 }
@@ -134,7 +138,7 @@ function renderMap() {
     const b = document.createElement('button');
     const solved = levelState(l).solved, open = isUnlocked(i);
     b.className = 'node ' + (solved ? 'done' : !open ? 'locked' : i === cur ? 'current' : 'open') + (i === lessonIdx ? ' viewing' : '');
-    b.textContent = l.free ? '🧪' : open ? i + 1 : '🔒';
+    b.innerHTML = l.free ? icon('flask') : open ? i + 1 : icon('lock');
     b.title = l.free ? 'Labor: frei programmieren' : open ? `Level ${i + 1}: ${l.title}` : `Level ${i + 1} ist noch gesperrt`;
     b.onclick = () => goTo(i, b);
     box.appendChild(b);
@@ -155,7 +159,7 @@ function goTo(i, node) {
   if (i < 0 || i >= LESSONS.length) return;
   if (!isUnlocked(i)) {
     if (node) { node.classList.remove('shake'); void node.offsetWidth; node.classList.add('shake'); }
-    Game.toast(`<span class="big">🔒</span><div><b>Level ${i + 1} ist noch gesperrt.</b><br>Schaffe erst Level ${Game.currentIndex() + 1}!</div>`);
+    Game.toast(`<span class="big">${icon('lock')}</span><div><b>Level ${i + 1} ist noch gesperrt.</b><br>Schaffe erst Level ${Game.currentIndex() + 1}!</div>`);
     return;
   }
   location.hash = LESSONS[i].id;
@@ -169,11 +173,11 @@ function showLesson(i) {
   store.set('last', l.id);
   if (l.solution && !opened[l.id]) { opened[l.id] = Date.now(); store.set('opened', opened); }
 
-  $('lvlNum').textContent = l.free ? '🧪' : i + 1;
+  $('lvlNum').innerHTML = l.free ? icon('flask') : i + 1;
   $('lvlBadge').classList.toggle('lab', !!l.free);
   $('lvlBadge').querySelector('small').textContent = l.free ? 'LABOR' : 'LEVEL';
   $('lvlWorld').textContent = l.free ? 'Hier gibt es keine Aufgabe' : `Welt ${l.chapter + 1} · ${CHAPTERS[l.chapter]}`;
-  $('lessonTitle').textContent = `${l.emoji} ${l.title}`;
+  $('lessonTitle').replaceChildren(iconEl(l.icon), ' ' + l.title);
 
   $('lessonInfo').innerHTML = l.info;
   for (const pre of $('lessonInfo').querySelectorAll('pre.py')) highlight(pre, pre.textContent);
@@ -233,15 +237,15 @@ function setStep(s) {
 // Teile, die sich beim Spielen ändern: Schritte, Sterne, Geschafft-Leiste
 function renderLessonState() {
   const l = lesson(), st = levelState(l);
-  const steps = [['learn', '📖 Lernen', st.learned || st.warm || st.solved, false]];
-  if (l.warmup) steps.push(['warm', '🔥 Aufwärmen', st.warm, !st.learned && !st.warm]);
-  if (l.challenge) steps.push(['task', '🎯 Challenge', st.solved, l.warmup ? !st.warm : !st.learned && !st.solved]);
+  const steps = [['learn', 'book_6', 'Lernen', st.learned || st.warm || st.solved, false]];
+  if (l.warmup) steps.push(['warm', 'fire', 'Aufwärmen', st.warm, !st.learned && !st.warm]);
+  if (l.challenge) steps.push(['task', 'target', 'Challenge', st.solved, l.warmup ? !st.warm : !st.learned && !st.solved]);
   const ol = $('steps');
   ol.textContent = '';
   ol.hidden = !!l.free;
-  steps.forEach(([id, label, done, locked], k) => {
+  steps.forEach(([id, ic, label, done, locked], k) => {
     const li = document.createElement('li');
-    li.textContent = `${k + 1}. ${label}`;
+    li.append(`${k + 1}. `, iconEl(ic), ' ' + label);
     li.className = (id === step ? 'active ' : '') + (done ? 'done ' : '') + (locked ? 'locked' : '');
     li.onclick = () => { if (!locked) setStep(id); };
     ol.appendChild(li);
@@ -250,14 +254,14 @@ function renderLessonState() {
   $('stepWarm').hidden = step !== 'warm';
   $('stepTask').hidden = step !== 'task';
   $('toTask').hidden = !!l.free;
-  $('toTask').textContent = l.warmup && !st.warm ? 'Weiter zum Aufwärmen →' : 'Weiter zur Challenge →';
+  $('toTask').innerHTML = (l.warmup && !st.warm ? 'Weiter zum Aufwärmen ' : 'Weiter zur Challenge ') + icon('arrow_right');
 
   if (l.free) {
     $('lvlReward').textContent = 'Programmier, was du willst. Dein Code wird gespeichert.';
   } else {
     const s = Game.stars(l.id);
-    $('lvlReward').innerHTML = `<span class="stars">${'★'.repeat(s)}${'☆'.repeat(3 - s)}</span>`;
-    $('lvlReward').title = '★ Challenge lösen  ★ ohne die Lösung anzusehen  ★ Profi-Aufgabe';
+    $('lvlReward').innerHTML = `<span class="stars">${icon('star', 'fill').repeat(s)}${icon('star').repeat(3 - s)}</span>`;
+    $('lvlReward').title = 'Sterne: Challenge lösen, ohne die Lösung anzusehen, Profi-Aufgabe';
   }
   $('solvedBar').hidden = !st.solved;
   $('nextFromSolved').hidden = lessonIdx === LESSONS.length - 1;
@@ -271,7 +275,7 @@ function updateSolutionButton() {
   const l = lesson();
   if (!l.solution) return;
   const left = TEACHER || levelState(l).solved ? 0 : Math.ceil(SOLUTION_DELAY_S - (Date.now() - (opened[l.id] || Date.now())) / 1000);
-  $('solutionSummary').textContent = left > 0 ? `🔒 Lösung (in ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')})` : '🔑 Lösung';
+  $('solutionSummary').innerHTML = left > 0 ? `${icon('lock')} Lösung (in ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')})` : `${icon('key_2')} Lösung`;
   $('solutionLock').textContent = left > 0
     ? 'Probier es erst selbst! Die Lösung kommt in ein paar Minuten.'
     : levelState(l).solved ? '' : 'Wer die Lösung vor dem Lösen ansieht, bekommt einen Stern weniger.';
@@ -295,7 +299,7 @@ async function start(code, mode) {
   link.paused = false;
   setRunUi(true, mode);
   const l = lesson();
-  if (mode === 'example') conAppend('▶ Beispiel läuft\n', 'sys');
+  if (mode === 'example') conAppend('Beispiel läuft\n', 'sys', 'play');
   else {
     Game.award('hallo');
     if (code.split('\n').filter(s => s.trim() && !s.trim().startsWith('#')).length >= 20) Game.award('lang');
@@ -321,7 +325,7 @@ async function start(code, mode) {
     lastRunError = !!res.error;
   }
   if (res.error) showError(res.error, mode === 'lesson');
-  else conAppend(res.stopped ? '\n■ gestoppt\n' : '\n✓ Programm fertig\n', 'sys');
+  else conAppend(res.stopped ? '\ngestoppt\n' : '\nProgramm fertig\n', 'sys', res.stopped ? 'stop' : 'check');
   if (mode === 'lesson' && !res.error && !me.done) notYet(l);
 }
 const startEditor = () => start(cm.getValue(), 'lesson');
@@ -331,18 +335,18 @@ function notYet(l) {
   const st = levelState(l);
   if (st.solved || (!l.check && !l.warmup)) return;
   const goal = l.warmup && !st.warm ? l.warmup.goal : l.goal;
-  conAppend(`\n🤔 Noch nicht geschafft. Ziel: ${goal} Kommst du nicht weiter? Schau in die Hilfe.\n`, 'sys');
+  conAppend(`\nNoch nicht geschafft. Ziel: ${goal} Kommst du nicht weiter? Schau in die Hilfe.\n`, 'sys', 'puzzled');
 }
 
 function setRunUi(on, mode) {
   $('stop').disabled = !on;
-  $('run').textContent = on && mode === 'lesson' ? '↻ Neu starten' : '▶ Start';
+  $('run').innerHTML = on && mode === 'lesson' ? `${icon('refresh_1')} Neu starten` : `${icon('play')} Start`;
   $('runState').textContent = on ? (mode === 'example' ? '● Beispiel läuft' : '● läuft') : 'Strg+Enter startet';
   $('runState').className = on ? 'running' : 'hint';
 }
 
 function showError(err, inEditor) {
-  conAppend(`\n🐞 ${err.line ? 'Zeile ' + err.line + ': ' : ''}${err.text}\n`, 'err');
+  conAppend(`\n${err.line ? 'Zeile ' + err.line + ': ' : ''}${err.text}\n`, 'err', 'bug');
   if (err.raw && err.raw !== err.text) conAppend(`(Python sagt: ${err.raw})\n`, 'raw');
   if (inEditor && err.line > 0 && err.line <= cm.lineCount()) {
     errLine = cm.addLineClass(err.line - 1, 'background', 'cm-errline');
@@ -359,21 +363,21 @@ function checkRun(me) {
     if (!test(l.warmup.check)) return;
     Game.mark(l.id, 'learned');
     Game.mark(l.id, 'warm');
-    conAppend('\n🔥 Aufgewärmt! Jetzt die Challenge.\n', 'win');
-    Game.toast('<span class="big">🔥</span><div><b>Aufgewärmt!</b><br>Jetzt kommt die Challenge.</div>');
+    conAppend('\nAufgewärmt! Jetzt die Challenge.\n', 'win', 'fire');
+    Game.toast(`<span class="big">${icon('fire')}</span><div><b>Aufgewärmt!</b><br>Jetzt kommt die Challenge.</div>`);
     step = 'task';
     renderLessonState();
   }
   if (!l.check || !test(l.check)) return;
   me.done = true;
   Game.mark(l.id, 'learned');
-  conAppend('\n🎉 Challenge geschafft!\n', 'win');
+  conAppend('\nChallenge geschafft!\n', 'win', 'celebrate');
   if (link.connected) { ignorePulse++; link.send('pulse'); link.burst(); } // Welle auf dem Badge (und den Badges in der Nähe)
   const res = Game.solve(l.id);
   step = 'task';
   renderLessonState();
   if (res.first) showLevelDone(res);
-  else Game.toast('<span class="big">🎉</span><div><b>Nochmal geschafft!</b></div>');
+  else Game.toast(`<span class="big">${icon('celebrate')}</span><div><b>Nochmal geschafft!</b></div>`);
 }
 
 function showLevelDone(res) {
@@ -384,9 +388,9 @@ function showLevelDone(res) {
   spans.forEach((s, k) => { if (k < res.stars) setTimeout(() => s.classList.add('on'), 350 + k * 350); });
   $('ldXp').textContent = `+${res.xpGained} XP`;
   $('ldText').textContent = CHEERS[(Math.random() * CHEERS.length) | 0];
-  $('ldRank').textContent = res.rankUp ? `Neuer Rang: ${res.rank.emoji} ${res.rank.name}!` : '';
+  $('ldRank').replaceChildren(...(res.rankUp ? ['Neuer Rang: ', iconEl(res.rank.icon), ` ${res.rank.name}!`] : []));
   $('ldNext').hidden = !next;
-  $('ldNext').textContent = !next ? '' : next.free ? 'Ab ins Labor →' : `Weiter zu Level ${i + 2} →`;
+  $('ldNext').innerHTML = !next ? '' : (next.free ? 'Ab ins Labor ' : `Weiter zu Level ${i + 2} `) + icon('arrow_right');
   $('levelDlg').showModal();
   Game.confetti();
 }
@@ -458,12 +462,12 @@ const link = new BadgeLink({
     if (!link.connected) return;
     Game.award('hardware');
     $('connDlg').close();
-    Game.toast('<span class="big">✅</span><div><b>Badge verbunden!</b><br>Dein Programm läuft jetzt auch auf dem Badge.</div>');
+    Game.toast(`<span class="big">${icon('check_circle')}</span><div><b>Badge verbunden!</b><br>Dein Programm läuft jetzt auch auf dem Badge.</div>`);
   },
 });
 function updateConnUi(note) {
   const on = link.connected;
-  $('connBtn').textContent = on ? '✅ Badge verbunden' : '🔌 Badge verbinden';
+  $('connBtn').innerHTML = on ? `${icon('check_circle')} Badge verbunden` : `${icon('plugin')} Badge verbinden`;
   $('connBtn').classList.toggle('on', on);
   $('connOff').hidden = on;
   $('connOn').hidden = !on;
@@ -473,7 +477,7 @@ async function connect(how) {
   try {
     await (how === 'usb' ? link.connectUsb() : link.connectBle());
   } catch (e) {
-    if (e.name !== 'NotFoundError') Game.toast(`<span class="big">⚠️</span><div><b>Verbinden hat nicht geklappt</b><br>${e.message}</div>`);
+    if (e.name !== 'NotFoundError') Game.toast(`<span class="big">${icon('alert')}</span><div><b>Verbinden hat nicht geklappt</b><br>${e.message}</div>`);
   }
 }
 $('connBtn').onclick = () => $('connDlg').showModal();
@@ -483,7 +487,7 @@ $('disconnect').onclick = () => { link.disconnect(); $('connDlg').close(); };
 $('release').onclick = () => {
   link.paused = true;
   link.send('mode neurons');
-  updateConnUi('Das Badge zeigt wieder seine eigenen Animationen. ▶ Start schickt dein Programm wieder hin.');
+  updateConnUi('Das Badge zeigt wieder seine eigenen Animationen. „Start“ schickt dein Programm wieder hin.');
 };
 if (!navigator.serial) { $('connUsb').disabled = true; $('connUsb').querySelector('small').textContent = 'geht nur in Chrome oder Edge am Computer'; }
 if (!navigator.bluetooth) { $('connBle').disabled = true; $('connBle').querySelector('small').textContent = 'geht in diesem Browser nicht (Chrome, Edge oder Bluefy nehmen)'; }
@@ -496,8 +500,8 @@ document.addEventListener('click', e => {
   PyRun.stop();
   link.paused = true;
   link.send('text ' + Game.badgeName());
-  updateConnUi('Dein Name läuft jetzt dauerhaft auf dem Badge. ▶ Start schickt dein Programm wieder hin.');
-  Game.toast(`<span class="big">📛</span><div><b>${Game.badgeName()}</b><br>läuft jetzt auf deinem Badge, auch ohne Computer.</div>`);
+  updateConnUi('Dein Name läuft jetzt dauerhaft auf dem Badge. „Start“ schickt dein Programm wieder hin.');
+  Game.toast(`<span class="big">${icon('IDcard')}</span><div><b>${Game.badgeName()}</b><br>läuft jetzt auf deinem Badge, auch ohne Computer.</div>`);
 });
 for (const b of document.querySelectorAll('[data-close]')) b.onclick = () => b.closest('dialog').close();
 
@@ -507,7 +511,7 @@ function avatarPicker(box, selected, onPick) {
   for (const a of Game.AVATARS) {
     const b = document.createElement('button');
     b.type = 'button';
-    b.textContent = a;
+    b.innerHTML = icon(a);
     b.className = a === selected ? 'sel' : '';
     b.onclick = () => { for (const x of box.children) x.classList.toggle('sel', x === b); onPick(a); };
     box.appendChild(b);
@@ -524,7 +528,7 @@ function showWelcome() {
   $('welcomeGo').onclick = () => {
     Game.setProfile($('welcomeName').value, avatar);
     dlg.close();
-    Game.toast(`<span class="big">${avatar}</span><div><b>Hallo ${Game.profile.name}!</b><br>Level 1 wartet auf dich.</div>`);
+    Game.toast(`<span class="big">${icon(avatar)}</span><div><b>Hallo ${Game.profile.name}!</b><br>Level 1 wartet auf dich.</div>`);
     showLesson(lessonIdx); // Startcode mit Namen neu einsetzen
   };
   dlg.showModal();
@@ -532,19 +536,19 @@ function showWelcome() {
 }
 
 $('profileBtn').onclick = () => {
-  const p = Game.profile || { name: 'Gast', avatar: '🧽' }, xp = Game.totalXp(), me = Game.rankOf(xp);
-  $('pdAvatar').textContent = p.avatar;
+  const p = Game.profile || { name: 'Gast', avatar: 'brain' }, xp = Game.totalXp(), me = Game.rankOf(xp);
+  $('pdAvatar').innerHTML = icon(p.avatar);
   $('pdName').textContent = p.name;
-  $('pdStats').textContent = `${me.emoji} ${me.name} · ${xp} XP · ${Game.totalStars()} Sterne · ${Game.solvedCount()}/${Game.LEVELS.length} Level`;
+  $('pdStats').innerHTML = `${icon(me.icon)} ${me.name} · ${xp} XP · ${Game.totalStars()} Sterne · ${Game.solvedCount()}/${Game.LEVELS.length} Level`;
   $('badgeGrid').innerHTML = Object.entries(Game.BADGES).map(([id, b]) => {
     const at = Game.progress.badges[id];
-    return `<div class="${at ? '' : 'off'}" title="${b.desc}"><span class="e">${b.emoji}</span><b>${b.title}</b>${at ? '' : '🔒'}</div>`;
+    return `<div class="${at ? '' : 'off'}" title="${b.desc}"><span class="e">${icon(b.icon)}</span><b>${b.title}</b>${at ? '' : icon('lock')}</div>`;
   }).join('');
   $('pdRanks').innerHTML = Game.RANKS.map(r => {
     const cls = r.name === me.name ? 'me' : xp >= r.xp ? '' : 'hint';
-    return `<span class="${cls}">${r.emoji}</span><span class="${cls}">${r.name}${r.name === me.name ? ' ← du' : ''}</span><span class="${cls}">${r.xp} XP</span>`;
+    return `<span class="${cls}">${icon(r.icon)}</span><span class="${cls}">${r.name}${r.name === me.name ? ` ${icon('arrow_left')} du` : ''}</span><span class="${cls}">${r.xp} XP</span>`;
   }).join('');
-  avatarPicker($('pdAvatars'), p.avatar, a => { if (Game.profile) Game.setProfile(Game.profile.name, a); $('pdAvatar').textContent = a; });
+  avatarPicker($('pdAvatars'), p.avatar, a => { if (Game.profile) Game.setProfile(Game.profile.name, a); $('pdAvatar').innerHTML = icon(a); });
   $('logoutBtn').hidden = !Game.profile;
   $('profileDlg').showModal();
 };

@@ -59,27 +59,27 @@ const CHAPTERS = ['Licht an', 'Schleifen', 'Listen', 'Zufall & Entscheidungen', 
 const LESSONS = [
   // ------------------------------------------------------------------ Welt 1
   {
-    id: 'licht', chapter: 0, emoji: '💡', title: 'Licht an!',
+    id: 'licht', chapter: 0, icon: 'bulb', title: 'Licht an!',
     info: `<p>Das Schwammhirn hat <b>110 LEDs</b>. Jede hat eine Nummer von <b>0 bis 109</b>.
       Computer fangen beim Zählen nämlich bei 0 an!</p>
       <p>Mit <code>led(nummer)</code> schaltest du eine LED an. Die erste Zeile
       <code>from schwamm import *</code> holt alle Schwammhirn-Befehle in dein Programm.</p>
-      <p>👉 Fahr mit der Maus über die Platine rechts: Unten steht, welche Nummer eine LED hat.
+      <p>${icon('hand_finger')} Fahr mit der Maus über die Platine rechts: Unten steht, welche Nummer eine LED hat.
       Ein Klick schreibt die Nummer in deinen Code.</p>`,
     example: `from schwamm import *
 
 led(0)`,
     warmup: {
       task: `Die erste Zeile <code>from schwamm import *</code> steht schon im Editor.
-        Tippe darunter <code>led(0)</code> <b>selbst</b> ab (nicht kopieren!) und drück <b>▶ Start</b>.
+        Tippe darunter <code>led(0)</code> <b>selbst</b> ab (nicht kopieren!) und drück <b>${icon('play')} Start</b>.
         Leuchtet eine LED auf der Platine?`,
-      goal: 'Tippe unter die erste Zeile led(0) und drück ▶ Start.',
+      goal: 'Tippe unter die erste Zeile led(0) und drück auf Start.',
       check: ctx => litCount(ctx.frame) > 0 && uses(ctx, /from\s+schwamm\s+import/),
     },
     challenge: `Schalte <b>drei verschiedene LEDs</b> an. Welche, darfst du dir aussuchen!
       <ol><li>Schreib unter <code>led(0)</code> eine zweite Zeile mit <code>led(…)</code> und einer anderen Nummer.</li>
       <li>Dann noch eine dritte.</li>
-      <li>Drück <b>▶ Start</b>.</li></ol>`,
+      <li>Drück <b>${icon('play')} Start</b>.</li></ol>`,
     goal: 'Drei verschiedene LEDs sollen leuchten.',
     bonus: `Schalte die LED ganz links und die ganz rechts auf der Platine an. Finde ihre Nummern mit der Maus.`,
     starter: `from schwamm import *
@@ -98,7 +98,7 @@ led(99)`,
     check: ctx => litCount(ctx.frame) >= 3,
   },
   {
-    id: 'variablen', chapter: 0, emoji: '🎚️', title: 'Helligkeit & Variablen',
+    id: 'variablen', chapter: 0, icon: 'settings_6', title: 'Helligkeit & Variablen',
     info: `<p>LEDs können auch gedimmt leuchten: <code>led(nummer, helligkeit)</code>.
       Die Helligkeit geht von <b>0</b> (aus) bis <b>255</b> (ganz hell).</p>
       <p>Eine <b>Variable</b> ist wie eine Kiste mit Namensschild, in die du einen Wert legst:
@@ -115,7 +115,7 @@ print(hell - 150)
 print(hell * 2)`,
     challenge: `Eine LED leuchtet schon ganz hell. Lass eine <b>zweite LED halb so hell</b> leuchten.
       <ol><li>Schreib unter die letzte Zeile <code>led(21, hell / 2)</code>.</li>
-      <li>Drück <b>▶ Start</b> und vergleich die beiden LEDs.</li></ol>`,
+      <li>Drück <b>${icon('play')} Start</b> und vergleich die beiden LEDs.</li></ol>`,
     goal: 'Zwei LEDs sollen unterschiedlich hell leuchten.',
     bonus: `Baue eine Treppe aus 5 LEDs: Jede ist halb so hell wie die davor.`,
     starter: IMPORTS + `
@@ -134,7 +134,7 @@ led(21, hell / 2)`,
     check: ctx => new Set(ctx.frame.filter(v => v > 0)).size >= 2,
   },
   {
-    id: 'zeit', chapter: 0, emoji: '⏱️', title: 'Zeit & Blinken',
+    id: 'zeit', chapter: 0, icon: 'stopwatch', title: 'Zeit & Blinken',
     info: `<p>Computer sind superschnell. Damit du etwas siehst, muss dein Programm manchmal
       <b>warten</b>: <code>sleep(1)</code> wartet eine Sekunde, <code>sleep(0.5)</code> eine halbe.</p>
       <p>Den Befehl holst du mit <code>from time import sleep</code>.
@@ -149,7 +149,7 @@ led(55)`,
     challenge: `Im Editor blinkt LED 7 schon <b>einmal</b>. Lass sie <b>dreimal</b> blinken.
       <ol><li>Markiere die vier Zeilen des Blinkens und kopiere sie (Strg+C).</li>
       <li>Füge sie zweimal darunter ein (Strg+V).</li>
-      <li>Drück <b>▶ Start</b> und zähl mit!</li></ol>`,
+      <li>Drück <b>${icon('play')} Start</b> und zähl mit!</li></ol>`,
     goal: 'Eine LED soll dreimal blinken.',
     bonus: `Morse <b>SOS</b>: dreimal kurz, dreimal lang, dreimal kurz.`,
     starter: IMPORTS + `
@@ -180,7 +180,7 @@ sleep(0.3)`,
   },
   // ------------------------------------------------------------------ Welt 2
   {
-    id: 'for', chapter: 1, emoji: '🔁', title: 'for-Schleife: Lauflicht',
+    id: 'for', chapter: 1, icon: 'repeat', title: 'for-Schleife: Lauflicht',
     info: `<p>Statt Code zu kopieren, kann der Computer ihn <b>wiederholen</b>:</p>
       <pre class="py">for nr in range(5):
     print(nr)</pre>
@@ -195,7 +195,7 @@ for nr in range(110):
       bei dem immer nur eine LED leuchtet.
       <ol><li>Schreib in die leere Zeile unter dem Kommentar <code>led(nr, 0)</code>.
         Lass die Einrückung davor stehen!</li>
-      <li>Drück <b>▶ Start</b>.</li></ol>`,
+      <li>Drück <b>${icon('play')} Start</b>.</li></ol>`,
     goal: 'Ein Lichtpunkt soll wandern, es leuchtet immer nur eine LED.',
     bonus: `Lass das Lauflicht rückwärts laufen. Tipp: <code>range(109, -1, -1)</code> zählt von 109 runter bis 0.
       Oder benutze <code>PATH</code>, eine Liste aller LEDs, bei der Nachbarn nebeneinander liegen: <code>for nr in PATH:</code>`,
@@ -218,7 +218,7 @@ for nr in range(110):
     check: ctx => ctx.history.filter(f => litCount(f) > 3).length <= 2 && everLit(ctx.history) >= 15,
   },
   {
-    id: 'mathe', chapter: 1, emoji: '➗', title: 'Rechnen mit Schleifen',
+    id: 'mathe', chapter: 1, icon: 'percentage', title: 'Rechnen mit Schleifen',
     info: `<p><code>range</code> kann auch in Schritten zählen: <code>range(0, 110, 10)</code>
       ergibt 0, 10, 20, … 100. Die erste Zahl ist der Start, die zweite das Ende (kommt selbst nicht mehr dran),
       die dritte die <b>Schrittweite</b>.</p>`,
@@ -235,7 +235,7 @@ for zahl in range(10):
         print(zahl, "ist gerade")`,
     challenge: `Im Editor leuchtet jede zehnte LED. Ändere das Programm so, dass <b>jede dritte</b> LED leuchtet.
       <ol><li>Such die Schrittweite (die letzte Zahl in <code>range</code>).</li>
-      <li>Mach aus der 10 eine 3 und drück <b>▶ Start</b>.</li></ol>`,
+      <li>Mach aus der 10 eine 3 und drück <b>${icon('play')} Start</b>.</li></ol>`,
     goal: 'Jede dritte LED soll leuchten (0, 3, 6, 9, …).',
     bonus: `Zähle mit einer Variable mit, wie viele LEDs leuchten, und gib die Zahl mit <code>print</code> aus.
       Rechne vorher im Kopf: Wie viele müssten es sein?`,
@@ -253,8 +253,8 @@ for nr in range(0, 110, 3):
     check: ctx => litList(ctx.frame).join() === LED_XY.map((_, i) => i).filter(i => i % 3 === 0).join(),
   },
   {
-    id: 'while', chapter: 1, emoji: '💓', title: 'Für immer: while True',
-    info: `<p><code>while True:</code> wiederholt den eingerückten Code <b>für immer</b>, bis du auf ■ Stop drückst.</p>
+    id: 'while', chapter: 1, icon: 'heartbeat', title: 'Für immer: while True',
+    info: `<p><code>while True:</code> wiederholt den eingerückten Code <b>für immer</b>, bis du auf ${icon('stop')} Stop drückst.</p>
       <p>Neu: <code>fill(255)</code> schaltet alle 110 LEDs auf einmal an, <code>clear()</code> macht alle aus.</p>`,
     math: `Wie schnell schlägt dein Herz? Wenn eine Runde 0,8 Sekunden dauert, sind das
       60 / 0,8 = <b>75 Schläge pro Minute</b>. Das ist ungefähr ein echter Ruhepuls.`,
@@ -267,7 +267,7 @@ while True:
     challenge: `Lass das <b>ganze Gehirn blinken</b>, für immer. Das Anschalten steht schon da.
       <ol><li>Schreib unter den Kommentar <code>clear()</code>.</li>
       <li>Darunter noch einmal <code>sleep(0.4)</code>.</li>
-      <li>Beide Zeilen eingerückt lassen und <b>▶ Start</b> drücken.</li></ol>`,
+      <li>Beide Zeilen eingerückt lassen und <b>${icon('play')} Start</b> drücken.</li></ol>`,
     goal: 'Das ganze Gehirn soll immer wieder an- und ausgehen.',
     bonus: `Herzschlag: Lass das Gehirn <b>sanft</b> heller und dunkler werden.
       Tipp: <code>for hell in range(0, 256, 5):</code> mit <code>fill(hell)</code> und <code>sleep(0.02)</code>, dann dasselbe rückwärts.`,
@@ -298,11 +298,11 @@ while True:
   },
   // ------------------------------------------------------------------ Welt 3
   {
-    id: 'listen', chapter: 2, emoji: '📋', title: 'Listen: Formen malen',
+    id: 'listen', chapter: 2, icon: 'list_ordered', title: 'Listen: Formen malen',
     info: `<p>Eine <b>Liste</b> speichert viele Werte in einer Variable:
       <code>augen = [93, 11]</code>. Mit <code>for nr in augen:</code> gehst du sie der Reihe nach durch.</p>
       <p><code>augen[0]</code> ist der erste Eintrag (wieder ab 0 gezählt!), <code>len(augen)</code> sagt, wie viele es sind.</p>
-      <p>👉 Klick auf eine LED in der Platine: Ihre Nummer landet im Editor, dort wo der Cursor steht.</p>`,
+      <p>${icon('hand_finger')} Klick auf eine LED in der Platine: Ihre Nummer landet im Editor, dort wo der Cursor steht.</p>`,
     example: IMPORTS + `
 augen = [93, 11]
 for nr in augen:
@@ -312,7 +312,7 @@ print("Anzahl Augen:", len(augen))`,
     challenge: `Male eine eigene Form aus <b>mindestens 5 LEDs</b>, zum Beispiel einen Smiley oder einen Buchstaben.
       <ol><li>Klick in die eckigen Klammern <code>[]</code> hinter <code>form =</code>.</li>
       <li>Klick nacheinander auf 5 LEDs in der Platine. Die Nummern landen mit Komma in der Liste.</li>
-      <li>Drück <b>▶ Start</b>. Die Schleife darunter ist schon fertig.</li></ol>`,
+      <li>Drück <b>${icon('play')} Start</b>. Die Schleife darunter ist schon fertig.</li></ol>`,
     goal: 'Mindestens 5 LEDs aus deiner Liste sollen leuchten.',
     bonus: `Mach eine Animation: zwei Formen (zwei Listen), die sich immer wieder abwechseln.`,
     starter: IMPORTS + `
@@ -331,7 +331,7 @@ for nr in form:
     check: ctx => uses(ctx, /\[\s*\d/) && litCount(ctx.frame) >= 5,
   },
   {
-    id: 'schlange', chapter: 2, emoji: '🐍', title: 'Listen verändern: Die Schlange',
+    id: 'schlange', chapter: 2, icon: 'route', title: 'Listen verändern: Die Schlange',
     info: `<p>Listen können wachsen und schrumpfen:</p>
       <ul><li><code>liste.append(x)</code> hängt <code>x</code> hinten an,</li>
       <li><code>liste.pop(0)</code> nimmt den ersten Eintrag heraus und gibt ihn dir,</li>
@@ -347,7 +347,7 @@ print(len(zahlen))`,
       <b>nur 5 LEDs lang</b> bleiben: Wird sie zu lang, muss das Schwanzende weg.
       <ol><li>Ersetze <code>pass</code> durch <code>ende = schlange.pop(0)</code>.</li>
       <li>Darunter, gleich weit eingerückt: <code>led(ende, 0)</code>.</li>
-      <li>Drück <b>▶ Start</b>.</li></ol>`,
+      <li>Drück <b>${icon('play')} Start</b>.</li></ol>`,
     goal: 'Die Schlange soll höchstens 5 LEDs lang sein und über das Gehirn kriechen.',
     bonus: `Gib der Schlange einen hellen Kopf und einen dunkleren Körper. Und lass sie für immer kriechen.`,
     starter: IMPORTS + `
@@ -377,7 +377,7 @@ for nr in PATH:
   },
   // ------------------------------------------------------------------ Welt 4
   {
-    id: 'zufall', chapter: 3, emoji: '⚡', title: 'Zufall: Neuronenfeuer',
+    id: 'zufall', chapter: 3, icon: 'firework', title: 'Zufall: Neuronenfeuer',
     info: `<p>Mit <code>import random</code> würfelt dein Programm:
       <code>random.randint(1, 6)</code> gibt eine Zufallszahl von 1 bis 6 (beide mit dabei).
       <code>random.choice(liste)</code> zieht einen zufälligen Eintrag.</p>`,
@@ -390,7 +390,7 @@ while True:
     challenge: `<b>Neuronenfeuer:</b> Zufällige LEDs sollen kurz aufblitzen und wieder ausgehen.
       Die Zufallszahl wird schon gewürfelt.
       <ol><li>Schreib unter den Kommentar <code>led(nr)</code>, dann <code>sleep(0.1)</code>, dann <code>led(nr, 0)</code>.</li>
-      <li>Alle drei Zeilen eingerückt, dann <b>▶ Start</b>.</li></ol>`,
+      <li>Alle drei Zeilen eingerückt, dann <b>${icon('play')} Start</b>.</li></ol>`,
     goal: 'Zufällige LEDs sollen nacheinander kurz aufblitzen und wieder ausgehen.',
     bonus: `Wie im echten Gehirn: Die LEDs sollen <b>langsam</b> ausgehen. Mach in jeder Runde alle LEDs etwas dunkler:
       <code>for i in range(LEDS): led(i, get(i) * 0.8)</code>. <code>get(nr)</code> sagt, wie hell eine LED gerade ist.`,
@@ -415,7 +415,7 @@ while True:
     check: ctx => uses(ctx, /random/) && everLit(ctx.history) >= 10 && ctx.history.filter(f => litCount(f) > 5).length <= 2,
   },
   {
-    id: 'wuerfel', chapter: 3, emoji: '🎲', title: 'Würfeln & Wahrscheinlichkeit',
+    id: 'wuerfel', chapter: 3, icon: 'shuffle', title: 'Würfeln & Wahrscheinlichkeit',
     info: `<p><code>if</code> entscheidet: Nur wenn die Bedingung stimmt, läuft der eingerückte Code.
       <code>elif</code> heißt „sonst, wenn …“, <code>else</code> heißt „sonst“.</p>
       <p>Zum Vergleichen gibt es <code>==</code> (gleich), <code>!=</code> (ungleich), <code>&lt;</code> und <code>&gt;</code>.</p>`,
@@ -433,7 +433,7 @@ else:
     challenge: `Das Programm würfelt 60-mal. <b>Zähle, wie oft eine Sechs kommt.</b>
       <ol><li>Ersetze <code>pass</code> durch <code>if wurf == 6:</code></li>
       <li>Darunter, noch weiter eingerückt: <code>sechsen = sechsen + 1</code></li>
-      <li>Drück <b>▶ Start</b>. Wie nah bist du an 10?</li></ol>`,
+      <li>Drück <b>${icon('play')} Start</b>. Wie nah bist du an 10?</li></ol>`,
     goal: 'Am Ende soll ausgegeben werden, wie viele Sechsen gewürfelt wurden (mehr als 0).',
     bonus: `Zähle alle Zahlen von 1 bis 6 mit einer Liste: <code>zaehler = [0, 0, 0, 0, 0, 0, 0]</code> und
       <code>zaehler[wurf] = zaehler[wurf] + 1</code>. Welche Zahl kam am häufigsten?`,
@@ -465,7 +465,7 @@ print("Sechsen:", sechsen)`,
     check: ctx => uses(ctx, /\bfor\b/) && uses(ctx, /\bif\b/) && numbersIn(ctx.prints).some(n => n > 0),
   },
   {
-    id: 'taster', chapter: 3, emoji: '🕹️', title: 'Taster',
+    id: 'taster', chapter: 3, icon: 'finger_press', title: 'Taster',
     info: `<p><code>button()</code> ist <code>True</code> (wahr), wenn der Taster seit der letzten Frage gedrückt wurde,
       sonst <code>False</code>. Auf dem Badge ist das einer der drei Taster (kurz drücken),
       hier im Simulator der Knopf <b>Taster</b> unter der Platine oder die <b>Leertaste</b>.</p>`,
@@ -479,7 +479,7 @@ while True:
     sleep(0.05)`,
     challenge: `Immer wenn du den Taster drückst, soll das <b>ganze Gehirn kurz aufleuchten</b>.
       <ol><li>Ersetze <code>pass</code> durch <code>fill(255)</code>, darunter <code>sleep(0.3)</code>, darunter <code>clear()</code>.</li>
-      <li>Drück <b>▶ Start</b> und dann ein paarmal den Taster (Knopf unter der Platine oder Leertaste).</li></ol>`,
+      <li>Drück <b>${icon('play')} Start</b> und dann ein paarmal den Taster (Knopf unter der Platine oder Leertaste).</li></ol>`,
     goal: 'Wenn du den Taster drückst, soll das ganze Gehirn aufleuchten. Start drücken, dann Taster!',
     bonus: `<b>Reaktionsspiel:</b> Warte eine zufällige Zeit, dann geht das Gehirn an. Miss mit
       <code>ticks_ms()</code> (aus <code>time</code>), wie schnell der Taster gedrückt wird, und gib die Millisekunden aus.`,
@@ -506,7 +506,7 @@ while True:
   },
   // ------------------------------------------------------------------ Welt 5
   {
-    id: 'funktionen', chapter: 4, emoji: '🧩', title: 'Eigene Befehle: Funktionen',
+    id: 'funktionen', chapter: 4, icon: 'plugin_2', title: 'Eigene Befehle: Funktionen',
     info: `<p>Mit <code>def</code> baust du dir <b>eigene Befehle</b>. In den Klammern stehen die
       <b>Parameter</b>, das sind Variablen, die beim Aufruf mitgegeben werden.</p>
       <p>Der eingerückte Teil läuft erst, wenn du die Funktion aufrufst, zum Beispiel <code>blitz(5)</code>.</p>`,
@@ -521,7 +521,7 @@ blitz(50)`,
     challenge: `Im Editor steht schon eine fertige Funktion <code>blink(nr)</code>. Benutze sie!
       <ol><li>Schreib unten (ganz links, ohne Einrückung) <code>blink(10)</code>.</li>
       <li>Dann noch zweimal mit anderen LED-Nummern.</li>
-      <li>Drück <b>▶ Start</b>.</li></ol>`,
+      <li>Drück <b>${icon('play')} Start</b>.</li></ol>`,
     goal: 'Drei verschiedene LEDs sollen nacheinander mit deiner Funktion blinken.',
     bonus: `Erweitere die Funktion zu <code>blink(nr, mal)</code>, die eine LED <code>mal</code>-mal blinken lässt.
       Tipp: <code>for i in range(mal):</code> in der Funktion.`,
@@ -551,7 +551,7 @@ blink(90)`,
     check: ctx => uses(ctx, /\bdef\b/) && (codeOnly(ctx.code).match(/blink\s*\(/g) || []).length >= 4 && blinkers(ctx.history, 1) >= 3,
   },
   {
-    id: 'pythagoras', chapter: 4, emoji: '📐', title: 'Koordinaten & Pythagoras',
+    id: 'pythagoras', chapter: 4, icon: 'triangle', title: 'Koordinaten & Pythagoras',
     info: `<p>Jede LED hat einen Platz auf der Platine: <code>x, y = pos(nr)</code>.
       <code>x</code> geht von 0 (links) bis 255 (rechts), <code>y</code> von 0 (oben) bis 255 (unten).
       Die Mitte ist ungefähr bei (128, 128).</p>
@@ -573,7 +573,7 @@ led(nearest(128, 128))`,
       Es fehlt nur die Entscheidung:
       <ol><li>Ersetze <code>pass</code> durch <code>if abstand &lt; r:</code></li>
       <li>Darunter, weiter eingerückt: <code>led(nr)</code></li>
-      <li>Drück <b>▶ Start</b>.</li></ol>`,
+      <li>Drück <b>${icon('play')} Start</b>.</li></ol>`,
     goal: 'Ein Kreis soll aus der Mitte immer größer werden.',
     bonus: `Mach eine <b>Welle</b> daraus: Nur die LEDs mit Abstand zwischen <code>r - 20</code> und <code>r</code> leuchten,
       alle anderen gehen aus. Und alles in <code>while True:</code>, damit es nie aufhört.`,
@@ -613,7 +613,7 @@ for r in range(0, 180, 5):
     },
   },
   {
-    id: 'areale', chapter: 4, emoji: '🧠', title: 'Hirnareale',
+    id: 'areale', chapter: 4, icon: 'brain', title: 'Hirnareale',
     info: `<p>Ein echtes Gehirn hat Bereiche für verschiedene Aufgaben. Auf der Platine sind sie eingezeichnet:</p>
       <ul><li><b>Frontallappen</b>: denken und planen</li>
       <li><b>Temporallappen</b>: hören und erinnern</li>
@@ -630,7 +630,7 @@ for nr in area("Okzipitallappen"):
     challenge: `Erst leuchtet der Frontallappen, dann soll das <b>Kleinhirn</b> leuchten.
       <ol><li>Schreib unter den Kommentar <code>for nr in area("Kleinhirn"):</code></li>
       <li>Darunter, eingerückt: <code>led(nr)</code></li>
-      <li>Drück <b>▶ Start</b>.</li></ol>`,
+      <li>Drück <b>${icon('play')} Start</b>.</li></ol>`,
     goal: 'Erst der Frontallappen, dann das Kleinhirn sollen leuchten.',
     bonus: `<b>Cortex-Show:</b> Lass mit <code>for name in AREAS:</code> alle Areale nacheinander leuchten und schreib mit
       <code>print</code>, was das Gehirn gerade tut.`,
@@ -655,7 +655,7 @@ for nr in area("Kleinhirn"):
     check: ctx => uses(ctx, /area\s*\(/) && areasShown(ctx.history) >= 2,
   },
   {
-    id: 'laufschrift', chapter: 4, emoji: '📛', title: 'Laufschrift: Dein Name',
+    id: 'laufschrift', chapter: 4, icon: 'IDcard', title: 'Laufschrift: Dein Name',
     info: `<p>Das Schwammhirn kann auch schreiben!</p>
       <ul><li><code>scroll("HALLO")</code> lässt einen Text einmal durchlaufen, <code>scroll("HALLO", 2)</code> doppelt so schnell.</li>
       <li><code>text("HI", x)</code> zeigt einen Text ab Pixel <code>x</code> (0 ist der linke Rand, die Platine ist 48 Pixel breit).</li>
@@ -669,11 +669,11 @@ sleep(1)
 scroll("HALLO")`,
     challenge: `Lass <b>deinen Namen</b> über das Gehirn laufen. Er steht schon in der Variable <code>name</code>.
       <ol><li>Schreib unter den Kommentar <code>scroll(name)</code>.</li>
-      <li>Drück <b>▶ Start</b>.</li></ol>`,
+      <li>Drück <b>${icon('play')} Start</b>.</li></ol>`,
     goal: 'Dein Name soll über das Gehirn laufen.',
     bonus: `Baue die Laufschrift selbst, ohne <code>scroll</code>: <code>for x in range(48, -textwidth(name), -1):</code>,
       darin <code>text(name, x)</code> und <code>sleep(0.03)</code>.`,
-    extra: `<button data-action="badge-name">📛 Meinen Namen dauerhaft aufs Badge</button>
+    extra: `<button data-action="badge-name">${icon('IDcard')} Meinen Namen dauerhaft aufs Badge</button>
       <p class="hint" style="margin:6px 0 0">Mit verbundenem Badge: Es zeigt deinen Namen dann als Laufschrift, auch ohne Computer.</p>`,
     starter: IMPORTS + `
 name = "{{NAME}}"
@@ -692,7 +692,7 @@ scroll(name)`,
   },
   // ------------------------------------------------------------------ Labor
   {
-    id: 'labor', chapter: 5, emoji: '🧪', title: 'Freies Labor', free: true,
+    id: 'labor', chapter: 5, icon: 'flask', title: 'Freies Labor', free: true,
     info: `<p>Hier gibt es keine Aufgabe. Bau, was du willst! Alles, was du gelernt hast, steht im
       <b>Spickzettel</b> unten. Dein Code wird automatisch gespeichert.</p>
       <p>Ideen: ein Würfel auf dem Gehirn, ein Lauflicht, das per Taster die Richtung wechselt,

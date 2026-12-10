@@ -1,6 +1,6 @@
 // Gamification für code.html: Profil (Name, Avatar), Level freischalten, Sterne, XP, Ränge,
 // Abzeichen, Toasts und Konfetti. Alles steht im localStorage unter "schwamm.code.*".
-// Braucht lessons.js davor.
+// Braucht icons.js und lessons.js davor.
 const PREFIX = 'schwamm.code.';
 const store = {
   get(key, fallback) { try { const v = localStorage.getItem(PREFIX + key); return v === null ? fallback : JSON.parse(v); } catch { return fallback; } },
@@ -8,35 +8,39 @@ const store = {
 };
 
 const Game = (() => {
-  const AVATARS = ['🦊', '🐙', '🦄', '🐸', '🐼', '🦖', '🐝', '🤖', '👾', '🦉', '🐬', '🧽'];
+  // Avatare, Ränge und Abzeichen sind MingCute-Iconnamen (icons.js)
+  const AVATARS = ['cat', 'dog', 'bear', 'rabbit', 'pig', 'deer', 'butterfly', 'bird', 'fish', 'robot', 'ghost', 'brain'];
+  // ältere Profile haben noch ein Emoji als Avatar gespeichert
+  const OLD_AVATARS = { '🦊': 'dog', '🐙': 'fish', '🦄': 'deer', '🐸': 'rabbit', '🐼': 'bear', '🦖': 'ghost', '🐝': 'butterfly', '🤖': 'robot', '👾': 'ghost', '🦉': 'bird', '🐬': 'fish', '🧽': 'brain' };
   // XP: 100 fürs Lösen, je 50 für den 2. Stern (ohne Lösung angesehen) und den 3. Stern (Profi-Aufgabe)
   const XP_SOLVE = 100, XP_STAR = 50;
   const RANKS = [
-    { xp: 0, emoji: '🧽', name: 'Schwamm-Neuling' },
-    { xp: 150, emoji: '✨', name: 'Funken-Finder' },
-    { xp: 400, emoji: '⚡', name: 'Neuronen-Zünder' },
-    { xp: 800, emoji: '🔗', name: 'Synapsen-Schmied' },
-    { xp: 1300, emoji: '🧠', name: 'Cortex-Coder' },
-    { xp: 1900, emoji: '💻', name: 'Gehirn-Hacker' },
-    { xp: 2600, emoji: '👑', name: 'Schwamm-Meister' },
+    { xp: 0, icon: 'drop', name: 'Schwamm-Neuling' },
+    { xp: 150, icon: 'sparkles', name: 'Funken-Finder' },
+    { xp: 400, icon: 'flash', name: 'Neuronen-Zünder' },
+    { xp: 800, icon: 'link', name: 'Synapsen-Schmied' },
+    { xp: 1300, icon: 'brain', name: 'Cortex-Coder' },
+    { xp: 1900, icon: 'terminal', name: 'Gehirn-Hacker' },
+    { xp: 2600, icon: 'VIP_2', name: 'Schwamm-Meister' },
   ];
   const BADGES = {
-    hallo: { emoji: '👋', title: 'Hallo Schwammhirn', desc: 'Dein erstes Programm gestartet' },
-    erstes: { emoji: '💡', title: 'Erstes Licht', desc: 'Level 1 geschafft' },
-    fehler: { emoji: '🐞', title: 'Fehlerjäger', desc: 'Einen Fehler im Code gefunden und repariert' },
-    allein: { emoji: '🦸', title: 'Ganz allein', desc: 'Ein Level ohne Hinweise und ohne Lösung geschafft' },
-    dreisterne: { emoji: '🌟', title: 'Drei Sterne', desc: 'Ein Level mit allen drei Sternen' },
-    hardware: { emoji: '🔌', title: 'Echte Hardware', desc: 'Dein Schwammhirn-Badge verbunden' },
-    taster: { emoji: '🕹️', title: 'Drück mich!', desc: 'Den Taster am echten Badge gedrückt' },
-    welt: { emoji: '🌍', title: 'Welt erobert', desc: 'Alle Level einer Welt geschafft' },
-    profi: { emoji: '🎓', title: 'Profi', desc: 'Fünf Profi-Aufgaben geschafft' },
-    lang: { emoji: '📜', title: 'Vielschreiber', desc: 'Ein Programm mit mindestens 20 Zeilen gestartet' },
-    forscher: { emoji: '🧪', title: 'Forscher', desc: 'Im Labor ein eigenes Programm gestartet' },
-    meister: { emoji: '👑', title: 'Schwamm-Meister', desc: 'Alle Level geschafft' },
+    hallo: { icon: 'wave_hand', title: 'Hallo Schwammhirn', desc: 'Dein erstes Programm gestartet' },
+    erstes: { icon: 'bulb', title: 'Erstes Licht', desc: 'Level 1 geschafft' },
+    fehler: { icon: 'bug', title: 'Fehlerjäger', desc: 'Einen Fehler im Code gefunden und repariert' },
+    allein: { icon: 'user_star', title: 'Ganz allein', desc: 'Ein Level ohne Hinweise und ohne Lösung geschafft' },
+    dreisterne: { icon: 'star', title: 'Drei Sterne', desc: 'Ein Level mit allen drei Sternen' },
+    hardware: { icon: 'plugin', title: 'Echte Hardware', desc: 'Dein Schwammhirn-Badge verbunden' },
+    taster: { icon: 'finger_press', title: 'Drück mich!', desc: 'Den Taster am echten Badge gedrückt' },
+    welt: { icon: 'earth', title: 'Welt erobert', desc: 'Alle Level einer Welt geschafft' },
+    profi: { icon: 'certificate', title: 'Profi', desc: 'Fünf Profi-Aufgaben geschafft' },
+    lang: { icon: 'paper', title: 'Vielschreiber', desc: 'Ein Programm mit mindestens 20 Zeilen gestartet' },
+    forscher: { icon: 'flask', title: 'Forscher', desc: 'Im Labor ein eigenes Programm gestartet' },
+    meister: { icon: 'VIP_2', title: 'Schwamm-Meister', desc: 'Alle Level geschafft' },
   };
   const LEVELS = LESSONS.filter(l => !l.free); // echte Level, das Labor zählt nicht
 
   let profile = store.get('profile', null); // { name, avatar }
+  if (profile && !AVATARS.includes(profile.avatar)) profile.avatar = OLD_AVATARS[profile.avatar] || 'brain';
   const progress = store.get('progress', { levels: {}, badges: {} });
   // levels[id]: { solved, warm, sawSolution, usedHint, profi }
   const save = () => store.set('progress', progress);
@@ -76,7 +80,7 @@ const Game = (() => {
     progress.badges[id] = Date.now();
     save();
     const b = BADGES[id];
-    toast(`<span class="big">${b.emoji}</span><div><b>Abzeichen: ${b.title}</b><br>${b.desc}</div>`, 'badge');
+    toast(`<span class="big">${icon(b.icon)}</span><div><b>Abzeichen: ${b.title}</b><br>${b.desc}</div>`, 'badge');
     changed();
     return true;
   }
@@ -132,7 +136,7 @@ const Game = (() => {
     lv(id).profi = on;
     save();
     const gained = totalXp() - before;
-    if (on && gained > 0) toast(`<span class="big">⭐</span><div><b>Profi-Aufgabe!</b><br>+${gained} XP</div>`);
+    if (on && gained > 0) toast(`<span class="big">${icon('star', 'fill')}</span><div><b>Profi-Aufgabe!</b><br>+${gained} XP</div>`);
     if (on && stars(id) === 3) award('dreisterne');
     if (LEVELS.filter(l => progress.levels[l.id]?.profi).length >= 5) award('profi');
     changed();

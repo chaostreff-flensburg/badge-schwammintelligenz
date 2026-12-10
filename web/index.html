@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Schwammhirn</title>
+<link rel="stylesheet" href="vendor/mingcute/Mingcute.css">
 <style>
   :root { color-scheme: dark; --bg: #1a1a14; --fg: #f2e9c9; --dim: #8a8468; --yel: #f0c419; --card: #26251c; }
   * { box-sizing: border-box; }
@@ -18,6 +19,8 @@
   button:hover { background: #3d3d3d; }
   button.active { background: var(--yel); color: #111; border-color: var(--yel); }
   button:disabled { opacity: .4; cursor: default; }
+  .ic { line-height: 1; vertical-align: -.125em; }
+  .ic.ic::before { color: inherit; } /* MingCute.css färbt sonst alles dunkelblau */
   input[type=text] { font: inherit; flex: 1; min-width: 120px; padding: 10px; min-height: 44px; border-radius: 8px; border: 1px solid #444; background: #111; color: var(--fg); }
   input[type=range] { flex: 1; min-width: 120px; accent-color: var(--yel); height: 32px; }
   label { display: flex; align-items: center; gap: 10px; margin: 6px 0; }
@@ -50,11 +53,11 @@
 </style>
 </head>
 <body>
-<h1>🧠 Schwammhirn <small id="state">Simulation</small><a class="navlink" href="code.html">🧑‍💻 Programmieren lernen</a></h1>
+<h1><i class="ic mgc_brain_line"></i> Schwammhirn <small id="state">Simulation</small><a class="navlink" href="code.html"><i class="ic mgc_code_line"></i> Programmieren lernen</a></h1>
 
 <div class="card row">
   <button id="connect">Mit Badge verbinden</button>
-  <button id="pulse">⚡ Puls</button>
+  <button id="pulse"><i class="ic mgc_flash_line"></i> Puls</button>
   <button id="status" disabled>Status</button>
   <span class="hint" id="peers"></span>
 </div>
@@ -110,7 +113,7 @@
 <div class="card">
   <div class="row">
     <esp-web-install-button manifest="flash/manifest.json">
-      <button slot="activate">⬇ Firmware flashen</button>
+      <button slot="activate"><i class="ic mgc_download_2_line"></i> Firmware flashen</button>
       <span slot="unsupported" class="hint">Flashen geht nur in Chrome oder Edge am Desktop (Web Serial).</span>
       <span slot="not-allowed" class="hint">Flashen braucht HTTPS.</span>
     </esp-web-install-button>
@@ -357,8 +360,8 @@ function updateCommandBox() {
   if (text !== lastCmds) { lastCmds = text; $('cmds').value = text; }
 }
 $('copyCmds').onclick = async () => {
-  try { await navigator.clipboard.writeText($('cmds').value); $('copyCmds').textContent = 'Kopiert ✓'; }
-  catch { $('cmds').select(); document.execCommand('copy'); $('copyCmds').textContent = 'Kopiert ✓'; }
+  try { await navigator.clipboard.writeText($('cmds').value); $('copyCmds').innerHTML = 'Kopiert <i class="ic mgc_check_line"></i>'; }
+  catch { $('cmds').select(); document.execCommand('copy'); $('copyCmds').innerHTML = 'Kopiert <i class="ic mgc_check_line"></i>'; }
   setTimeout(() => $('copyCmds').textContent = 'Kopieren', 1500);
 };
 
@@ -438,7 +441,7 @@ function applyMode(m) {
   const paint = m === 'remote';
   $('clear').hidden = $('invert').hidden = !paint;
   document.querySelectorAll('[data-modes]').forEach(el => el.hidden = !el.dataset.modes.split(' ').includes(m));
-  $('pulse').textContent = m === 'test' ? '↺ Test neu starten' : '⚡ Puls';
+  $('pulse').innerHTML = m === 'test' ? '<i class="ic mgc_refresh_anticlockwise_1_line"></i> Test neu starten' : '<i class="ic mgc_flash_line"></i> Puls';
   $('canvasHint').textContent = paint ? 'LEDs antippen oder ziehen zum Malen.' : m === 'test' ? 'Löt-Test läuft, Meldungen im Log.' : (connected ? 'Live-Bild des Badges.' : 'Simulation. So sieht es auf dem Badge aus.');
   if (paint) frame.set(painted);
 }
