@@ -1,0 +1,379 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Schwammhirn programmieren</title>
+<link rel="stylesheet" href="vendor/codemirror/codemirror.css">
+<style>
+  :root { color-scheme: dark; --bg: #1a1a14; --fg: #f2e9c9; --dim: #8a8468; --yel: #f0c419; --card: #26251c; --ok: #7fd67a; --err: #ff7b6b; --blue: #7fc8ff; --lock: #4a483a; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0 auto; padding: 16px; font: 16px/1.55 system-ui, sans-serif; background: var(--bg); color: var(--fg); max-width: 1400px; }
+  a { color: var(--yel); }
+  .card { background: var(--card); border-radius: 14px; padding: 16px; margin-bottom: 12px; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  button { font: inherit; padding: 8px 14px; min-height: 42px; border-radius: 8px; border: 1px solid #444; background: #333; color: var(--fg); cursor: pointer; }
+  button:hover:not(:disabled) { background: #3d3d3d; }
+  button.primary { background: var(--yel); color: #111; border-color: var(--yel); font-weight: 600; }
+  button.primary:hover:not(:disabled) { background: #ffd84a; }
+  button.danger { background: #8a2a20; border-color: #b33a2c; color: #fff; font-weight: 600; }
+  button.danger:hover:not(:disabled) { background: #a3342a; }
+  button:disabled { opacity: .45; cursor: default; }
+  .hint { color: var(--dim); font-size: .9rem; }
+  code { font: .92em ui-monospace, monospace; background: #111; padding: 1px 5px; border-radius: 4px; color: #ffe9a0; }
+  summary { cursor: pointer; }
+
+  /* Kopf */
+  header { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; margin-bottom: 12px; }
+  header h1 { font-size: 1.25rem; margin: 0; }
+  .brand { display: flex; flex-direction: column; margin-right: auto; }
+  .player { display: flex; align-items: center; gap: 10px; background: var(--card); border: 0; border-radius: 30px; padding: 4px 14px 4px 4px; text-align: left; }
+  .player:hover:not(:disabled) { background: #302f24; }
+  .avatar { font-size: 1.6rem; line-height: 1; width: 44px; height: 44px; border-radius: 50%; background: #111; border: 2px solid var(--yel); display: flex; align-items: center; justify-content: center; }
+  .who { display: flex; flex-direction: column; line-height: 1.2; min-width: 8em; }
+  .who small { color: var(--yel); font-size: .78rem; }
+  .xpbar { display: block; height: 6px; background: #111; border-radius: 3px; overflow: hidden; margin-top: 4px; }
+  .xpbar i { display: block; height: 100%; width: 0; background: var(--yel); transition: width .6s; }
+  .stat { display: flex; align-items: baseline; gap: 4px; background: var(--card); border-radius: 12px; padding: 8px 12px; }
+  .stat small { font-size: .72rem; color: var(--dim); letter-spacing: .05em; }
+  .stat b { font-size: 1.15rem; color: var(--yel); }
+  #connBtn.on { border-color: var(--ok); color: var(--ok); }
+
+  /* Level-Leiste */
+  .mapstrip { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 10px 14px; }
+  .mapstrip .lbl { color: var(--dim); font-size: .8rem; margin-right: 4px; }
+  .mapstrip .gap { width: 10px; }
+  .node { width: 36px; height: 36px; min-height: 0; padding: 0; border-radius: 50%; font-weight: 700; font-size: .9rem; border: 2px solid #555; background: #333; }
+  .node.done { background: #2e3b22; border-color: var(--ok); color: var(--ok); }
+  .node.open { border-color: var(--yel); }
+  .node.locked { background: #22211a; border-color: var(--lock); color: #5c5a48; font-weight: normal; }
+  .node.current { background: var(--yel); border-color: var(--yel); color: #111; animation: glow 1.6s ease-in-out infinite; }
+  .node.viewing { outline: 3px solid var(--fg); outline-offset: 2px; }
+  @keyframes glow { 0%, 100% { box-shadow: 0 0 0 0 #f0c41966; } 50% { box-shadow: 0 0 0 7px #f0c41900; } }
+  .node.shake { animation: shake .4s; }
+  @keyframes shake { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+
+  main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 16px; align-items: start; }
+  #bench { position: sticky; top: 12px; }
+  #toBench, #toLesson { display: none; }
+  @media (max-width: 1000px) {
+    main { grid-template-columns: minmax(0, 1fr); }
+    #bench { position: static; scroll-margin-top: 8px; }
+    #toBench { display: block; position: fixed; right: 14px; bottom: 14px; z-index: 5; box-shadow: 0 4px 14px #000a; }
+    #toLesson { display: inline-block; }
+  }
+
+  /* Level */
+  .levelhead { display: flex; gap: 14px; align-items: center; margin-bottom: 12px; }
+  .lvlbadge { flex: none; width: 64px; height: 64px; border-radius: 16px; background: var(--yel); color: #111; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1; box-shadow: 0 4px 0 #a88400; }
+  .lvlbadge small { font-size: .65rem; font-weight: 700; letter-spacing: .1em; }
+  .lvlbadge b { font-size: 1.8rem; }
+  .lvlbadge.lab { background: #c792ea; box-shadow: 0 4px 0 #8a5fb0; }
+  .levelhead h2 { margin: 0; font-size: 1.4rem; line-height: 1.2; }
+  .levelhead .stars { color: var(--yel); letter-spacing: 2px; }
+  ol.steps { list-style: none; display: flex; gap: 0; padding: 0; margin: 0 0 14px; border-bottom: 2px solid #3d3b2c; }
+  ol.steps li { padding: 6px 14px; margin-bottom: -2px; border-bottom: 3px solid transparent; color: var(--dim); cursor: pointer; font-size: .95rem; }
+  ol.steps li.active { color: var(--fg); border-bottom-color: var(--yel); font-weight: 600; }
+  ol.steps li.done::after { content: ' ✓'; color: var(--ok); }
+  ol.steps li.locked { opacity: .4; cursor: default; }
+  .step p { margin: 8px 0; }
+  .step ul, .step ol { margin: 8px 0; padding-left: 24px; }
+  .step li { margin: 4px 0; }
+  .task { background: #2f2b17; border-left: 4px solid var(--yel); border-radius: 10px; padding: 10px 14px; margin-bottom: 12px; }
+  .task.warm { background: #33261b; border-left-color: #ff9e64; }
+  .stepnext { display: flex; justify-content: flex-end; margin-top: 14px; }
+  pre.py { font: 14px/1.5 ui-monospace, monospace; background: #111; border-radius: 8px; padding: 10px 12px; margin: 8px 0; overflow-x: auto; }
+  details.fold { margin-top: 12px; background: #00000025; border-radius: 10px; padding: 8px 12px; }
+  details.fold > summary { font-weight: 600; }
+  details.fold[open] > summary { margin-bottom: 6px; }
+  .solvedbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; padding: 10px 14px; border-radius: 10px; background: #2e3b22; border: 1px solid #4d6b35; margin-bottom: 12px; font-weight: 600; }
+  .help { margin-top: 14px; }
+  .help > b { display: block; margin-bottom: 4px; }
+  .help details { margin: 6px 0; background: #00000025; border-radius: 8px; padding: 6px 12px; }
+  .help details[open] summary { margin-bottom: 4px; }
+  .profi label { display: flex; gap: 8px; align-items: center; margin-top: 8px; font-size: .9rem; color: var(--dim); cursor: pointer; }
+  .profi input { width: 18px; height: 18px; accent-color: var(--yel); }
+  .extra { margin-top: 12px; }
+  table.api { border-collapse: collapse; width: 100%; font-size: .92rem; margin-top: 6px; }
+  table.api td { padding: 5px 10px 5px 0; border-bottom: 1px solid #333; vertical-align: top; }
+  table.api td:first-child { white-space: nowrap; }
+
+  /* Werkbank */
+  .toolbar { margin-bottom: 8px; }
+  #editor .CodeMirror { height: 300px; border-radius: 8px; font: 15px/1.5 ui-monospace, monospace; }
+  @media (max-width: 1000px) { #editor .CodeMirror { height: 260px; } }
+  canvas { width: auto; max-width: 100%; max-height: 40vh; display: block; margin: 10px auto 0; border-radius: 12px; cursor: crosshair; touch-action: manipulation; }
+  #ledInfo { min-height: 1.5em; flex: 1; font-variant-numeric: tabular-nums; }
+  #btnTaster.pressed { background: var(--yel); color: #111; }
+  #console { font: 13px/1.45 ui-monospace, monospace; background: #111; border-radius: 8px; padding: 8px 10px; margin: 10px 0 0; min-height: 3.5em; max-height: 150px; overflow-y: auto; white-space: pre-wrap; }
+  #console .err { color: var(--err); }
+  #console .raw { color: var(--dim); font-size: 12px; }
+  #console .sys { color: var(--dim); }
+  #console .win { color: var(--ok); font-weight: bold; }
+  #runState.running { color: var(--ok); }
+
+  /* Dialoge */
+  dialog { background: var(--card); color: var(--fg); border: 2px solid var(--yel); border-radius: 18px; padding: 22px 24px; max-width: min(520px, 94vw); box-shadow: 0 20px 60px #000c; }
+  dialog::backdrop { background: #000b; }
+  dialog h2 { margin: 0 0 10px; }
+  dialog h3 { margin: 16px 0 6px; font-size: 1rem; }
+  dialog ul { padding-left: 20px; margin: 8px 0; }
+  dialog li { margin: 4px 0; }
+  dialog input[type=text] { font: inherit; width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid #555; background: #111; color: var(--fg); font-size: 1.1rem; }
+  .avatars { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 4px; }
+  .avatars button { font-size: 1.5rem; width: 46px; height: 46px; padding: 0; min-height: 0; border-radius: 50%; }
+  .avatars button.sel { border: 2px solid var(--yel); background: #3a3418; }
+  .dlgbtns { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; margin-top: 16px; }
+  .choice { display: flex; flex-direction: column; gap: 10px; }
+  .choice button { text-align: left; padding: 12px 14px; }
+  .choice button small { display: block; color: var(--dim); font-size: .82rem; }
+  #levelDlg { text-align: center; border-color: var(--ok); }
+  #levelDlg .bigtitle { font-size: 1.8rem; font-weight: 800; color: var(--yel); margin: 4px 0; }
+  #levelDlg .bigstars { font-size: 2.6rem; letter-spacing: 6px; }
+  #levelDlg .bigstars span { display: inline-block; opacity: .25; transform: scale(.6); transition: all .35s cubic-bezier(.3, 1.6, .5, 1); }
+  #levelDlg .bigstars span.on { opacity: 1; transform: scale(1); color: var(--yel); text-shadow: 0 0 14px #f0c41988; }
+  #levelDlg .gain { font-size: 1.3rem; font-weight: 700; color: var(--ok); }
+  #levelDlg .dlgbtns { justify-content: center; }
+  .badgegrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 6px; }
+  .badgegrid div { background: #111; border-radius: 10px; padding: 6px; text-align: center; font-size: .78rem; color: var(--dim); }
+  .badgegrid div b { display: block; color: var(--fg); }
+  .badgegrid div .e { font-size: 1.6rem; display: block; }
+  .badgegrid div.off .e { filter: grayscale(1); opacity: .3; }
+  .ranks { display: grid; grid-template-columns: auto 1fr auto; gap: 2px 10px; font-size: .9rem; }
+  .ranks .me { color: var(--yel); font-weight: 700; }
+  .warnbox { background: #3a1d18; border: 1px solid #8a2a20; border-radius: 10px; padding: 10px 12px; margin: 10px 0; }
+  .warnbox label { display: flex; gap: 8px; align-items: flex-start; margin-top: 8px; cursor: pointer; }
+  .warnbox input[type=checkbox] { width: 18px; height: 18px; accent-color: #d94a3a; margin-top: 3px; }
+
+  /* Toasts und Konfetti */
+  #toasts { position: fixed; left: 14px; bottom: 14px; z-index: 50; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
+  .toast { display: flex; gap: 10px; align-items: center; background: #2f2b17; border: 1px solid var(--yel); border-radius: 12px; padding: 10px 14px; max-width: 340px; box-shadow: 0 8px 24px #000a; animation: tin .35s ease-out; transition: opacity .4s, transform .4s; }
+  .toast.badge { border-color: #c792ea; background: #2a2430; }
+  .toast.out { opacity: 0; transform: translateX(-20px); }
+  .toast .big { font-size: 1.8rem; }
+  @keyframes tin { from { opacity: 0; transform: translateY(20px); } }
+  .confetti { position: fixed; top: -12px; width: 9px; height: 14px; z-index: 100; pointer-events: none; border-radius: 2px; animation: fall linear forwards; }
+  @keyframes fall { to { transform: translate(var(--drift), 105vh) rotate(var(--spin)); } }
+
+  /* CodeMirror-Farben, auch für statische Beispiele (runMode) */
+  .cm-s-schwamm.CodeMirror { background: #111; color: var(--fg); }
+  .cm-s-schwamm .CodeMirror-gutters { background: #161610; border-right: 1px solid #2a2a20; }
+  .cm-s-schwamm .CodeMirror-linenumber { color: #5c5845; }
+  .cm-s-schwamm .CodeMirror-cursor { border-left: 2px solid var(--yel); }
+  .cm-s-schwamm .CodeMirror-selected, .cm-s-schwamm.CodeMirror-focused .CodeMirror-selected { background: #3d3a22; }
+  .cm-s-schwamm .CodeMirror-matchingbracket { color: var(--yel) !important; text-decoration: underline; }
+  .cm-s-schwamm .cm-keyword { color: #ff9e64; font-weight: 600; }
+  .cm-s-schwamm .cm-builtin { color: var(--blue); }
+  .cm-s-schwamm .cm-def { color: #ffd479; }
+  .cm-s-schwamm .cm-string { color: #a5e07a; }
+  .cm-s-schwamm .cm-number { color: #c792ea; }
+  .cm-s-schwamm .cm-comment { color: #8a8468; font-style: italic; }
+  .cm-s-schwamm .cm-operator { color: #f2e9c9; }
+  .cm-s-schwamm .cm-variable, .cm-s-schwamm .cm-variable-2 { color: #f2e9c9; }
+  .cm-s-schwamm .cm-property { color: #9ad0c2; }
+  .cm-s-schwamm .cm-atom { color: #c792ea; }
+  .cm-errline { background: #5a1f1a !important; }
+
+  #selftest { font: 13px/1.4 ui-monospace, monospace; white-space: pre-wrap; }
+  footer { margin: 24px 0 8px; padding-top: 12px; border-top: 1px solid #333; }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <h1>🧑‍💻 Schwammhirn programmieren</h1>
+    <a href="index.html" class="hint">← zur Steuerung</a>
+  </div>
+  <button class="player" id="profileBtn" title="Dein Profil, Ränge und Abzeichen">
+    <span class="avatar" id="avatar">🧽</span>
+    <span class="who"><b id="playerName">Gast</b><small id="rankName"></small><span class="xpbar"><i id="xpFill"></i></span></span>
+  </button>
+  <div class="stat" title="Dein Level"><small>LEVEL</small><b id="levelNow">1</b><small id="levelMax">/15</small></div>
+  <div class="stat" title="Gesammelte Sterne">⭐ <b id="starCount">0</b></div>
+  <button id="connBtn">🔌 Badge verbinden</button>
+</header>
+
+<div class="card" id="selftestCard" hidden><b>Selbsttest</b><pre id="selftest"></pre></div>
+
+<nav class="card mapstrip" id="levels"></nav>
+
+<main>
+  <section id="path">
+    <article class="card" id="lesson">
+      <div class="levelhead">
+        <div class="lvlbadge" id="lvlBadge"><small>LEVEL</small><b id="lvlNum">1</b></div>
+        <div>
+          <div class="hint" id="lvlWorld"></div>
+          <h2 id="lessonTitle"></h2>
+          <div class="hint" id="lvlReward"></div>
+        </div>
+      </div>
+      <ol class="steps" id="steps"></ol>
+
+      <div class="step" id="stepLearn">
+        <div id="lessonInfo"></div>
+        <pre class="py" id="lessonExample"></pre>
+        <button id="runExample">▶ Beispiel ausprobieren</button>
+        <details class="fold" id="mathBox"><summary>🧮 Mathe-Ecke</summary><div id="lessonMath"></div></details>
+        <div class="stepnext"><button class="primary" id="toTask">Weiter zur Challenge →</button></div>
+      </div>
+
+      <div class="step" id="stepWarm">
+        <div class="task warm"><b>🔥 Aufwärmen</b><div id="lessonWarmup"></div></div>
+        <p class="hint">Schreib den Code rechts in den Editor. Danach geht es mit der Challenge weiter.</p>
+      </div>
+
+      <div class="step" id="stepTask">
+        <div class="solvedbar" id="solvedBar">🎉 Geschafft!<button class="primary" id="nextFromSolved">Nächstes Level →</button></div>
+        <div class="task"><b>🎯 Challenge</b><div id="lessonChallenge"></div></div>
+        <div class="help" id="helpBox">
+          <b>🧭 Hilfe</b>
+          <div id="lessonHints"></div>
+          <details id="solutionBox">
+            <summary id="solutionSummary">🔑 Lösung</summary>
+            <p class="hint" id="solutionLock"></p>
+            <div id="solutionWrap" hidden><pre class="py" id="lessonSolution"></pre></div>
+          </details>
+        </div>
+        <details class="fold profi" id="bonusBox">
+          <summary>⭐ Profi-Aufgabe (freiwillig)</summary>
+          <div id="lessonBonus"></div>
+          <label><input type="checkbox" id="bonusDone"> Geschafft! (+50 XP, ehrlich abhaken)</label>
+        </details>
+        <div class="extra" id="lessonExtra"></div>
+      </div>
+    </article>
+
+    <div class="card" id="cheat">
+      <b>📖 Spickzettel</b> <span class="hint">alles, was du bis jetzt gelernt hast</span>
+      <table class="api" id="cheatTable"></table>
+    </div>
+  </section>
+
+  <section id="bench" class="card">
+    <div class="row toolbar">
+      <button class="primary" id="run">▶ Start</button>
+      <button id="stop" disabled>■ Stop</button>
+      <button id="reset" title="Editor auf den Startcode dieses Levels zurücksetzen">↺ Startcode</button>
+      <span id="runState" class="hint">Strg+Enter startet</span>
+      <button id="toLesson" onclick="document.getElementById('lesson').scrollIntoView({ behavior: 'smooth' })">📖 Aufgabe</button>
+    </div>
+    <div id="editor"></div>
+    <canvas id="brain" width="900"></canvas>
+    <div class="row" style="margin-top:6px">
+      <span id="ledInfo" class="hint"></span>
+      <button id="btnTaster" title="Taster drücken (oder Leertaste)">🔘 Taster</button>
+    </div>
+    <pre id="console"><span class="sys">Ausgabe von print() erscheint hier.</span></pre>
+  </section>
+</main>
+
+<button class="primary" id="toBench" onclick="document.getElementById('bench').scrollIntoView({ behavior: 'smooth' })">✏️ Zum Editor</button>
+
+<!-- Willkommen: Name und kurze Einführung -->
+<dialog id="welcomeDlg">
+  <h2>🧠 Willkommen im Schwammhirn-Labor!</h2>
+  <p>Hier lernst du <b>Programmieren mit Python</b>. Dein Code bringt die 110 LEDs auf dem Schwammhirn zum Leuchten.</p>
+  <ul>
+    <li>🎮 <b>15 Level</b>, eins nach dem anderen</li>
+    <li>⭐ Sammle Sterne, XP und Abzeichen</li>
+    <li>🧭 Hängst du fest? Es gibt immer Hilfe.</li>
+  </ul>
+  <label for="welcomeName"><b>Wie heißt du?</b></label>
+  <input type="text" id="welcomeName" maxlength="20" placeholder="Dein Name oder Spitzname" autocomplete="off">
+  <p style="margin:12px 0 0"><b>Such dir ein Gesicht aus:</b></p>
+  <div class="avatars" id="welcomeAvatars"></div>
+  <p class="hint">Name und Fortschritt bleiben nur hier in diesem Browser gespeichert.</p>
+  <div class="dlgbtns"><button class="primary" id="welcomeGo" disabled>Los geht's! 🚀</button></div>
+</dialog>
+
+<!-- Level geschafft -->
+<dialog id="levelDlg">
+  <div style="font-size:2.4rem">🎉</div>
+  <div class="bigtitle" id="ldTitle">LEVEL 1 GESCHAFFT!</div>
+  <div class="bigstars" id="ldStars"><span>★</span><span>★</span><span>★</span></div>
+  <div class="gain" id="ldXp">+150 XP</div>
+  <p id="ldText"></p>
+  <p id="ldRank" style="font-weight:700;color:var(--yel)"></p>
+  <div class="dlgbtns">
+    <button id="ldStay">Hierbleiben</button>
+    <button class="primary" id="ldNext">Weiter →</button>
+  </div>
+</dialog>
+
+<!-- Badge verbinden -->
+<dialog id="connDlg">
+  <h2>🔌 Badge verbinden</h2>
+  <div id="connOff">
+    <p>Dann läuft dein Programm live auf dem echten Schwammhirn.</p>
+    <div class="choice">
+      <button id="connUsb">🔌 Mit USB-Kabel<small>Chrome oder Edge am Computer</small></button>
+      <button id="connBle">📶 Mit Bluetooth<small>Chrome oder Edge, Android, iPhone mit der App „Bluefy“</small></button>
+    </div>
+  </div>
+  <div id="connOn">
+    <p id="connState"></p>
+    <div class="choice">
+      <button data-action="badge-name">📛 Meinen Namen dauerhaft aufs Badge<small>läuft dann als Laufschrift, auch ohne Computer</small></button>
+      <button id="release">🧠 Badge freigeben<small>zeigt wieder seine eigenen Animationen, ▶ Start holt dein Programm zurück</small></button>
+      <button id="disconnect">✖ Trennen</button>
+    </div>
+  </div>
+  <div class="dlgbtns"><button class="primary" data-close>Schließen</button></div>
+</dialog>
+
+<!-- Profil mit Rängen und Abzeichen -->
+<dialog id="profileDlg">
+  <h2><span id="pdAvatar"></span> <span id="pdName"></span></h2>
+  <p id="pdStats" class="hint" style="margin:0"></p>
+  <h3>🏅 Abzeichen</h3>
+  <div class="badgegrid" id="badgeGrid"></div>
+  <h3>Ränge</h3>
+  <div class="ranks" id="pdRanks"></div>
+  <h3>Gesicht ändern</h3>
+  <div class="avatars" id="pdAvatars"></div>
+  <div class="dlgbtns">
+    <button class="danger" id="logoutBtn">Abmelden …</button>
+    <button class="primary" data-close>Schließen</button>
+  </div>
+</dialog>
+
+<!-- Abmelden: krasse Bestätigung -->
+<dialog id="logoutDlg">
+  <h2>⚠️ Wirklich abmelden?</h2>
+  <div class="warnbox">
+    Beim Abmelden wird <b>alles gelöscht</b>: dein Name, alle geschafften Level, Sterne, XP,
+    Abzeichen und dein gespeicherter Code. Das kann man <b>nicht rückgängig</b> machen!
+    <label><input type="checkbox" id="logoutCheck"> Ich weiß, dass dann alles weg ist.</label>
+  </div>
+  <label for="logoutName">Tippe zur Bestätigung deinen Namen <b id="logoutNameHint"></b> ein:</label>
+  <input type="text" id="logoutName" autocomplete="off">
+  <div class="dlgbtns">
+    <button class="primary" data-close>Nein, behalten!</button>
+    <button class="danger" id="logoutGo" disabled>Alles löschen und abmelden</button>
+  </div>
+</dialog>
+
+<footer class="hint">
+  Python läuft hier im Browser (Skulpt), das Bild geht per USB oder Bluetooth live auf dein Badge.
+  Die Befehle sind nah an MicroPython. Ein Projekt des <a href="https://c3fl.de/">Chaos Computer Club Flensburg e.V.</a>,
+  Quellcode: <a href="https://github.com/chaostreff-flensburg/badge-schwammintelligenz">github.com/chaostreff-flensburg/badge-schwammintelligenz</a>.
+</footer>
+
+<script src="led_map.js"></script>
+<script src="board.js"></script>
+<script src="link.js"></script>
+<script src="vendor/skulpt/skulpt.min.js"></script>
+<script src="vendor/skulpt/skulpt-stdlib.js"></script>
+<script src="py.js"></script>
+<script src="vendor/codemirror/codemirror.js"></script>
+<script src="vendor/codemirror/python.js"></script>
+<script src="vendor/codemirror/matchbrackets.js"></script>
+<script src="vendor/codemirror/closebrackets.js"></script>
+<script src="vendor/codemirror/runmode.js"></script>
+<script src="lessons.js"></script>
+<script src="game.js"></script>
+<script src="code.js"></script>
+</body>
+</html>

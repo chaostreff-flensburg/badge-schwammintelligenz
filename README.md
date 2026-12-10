@@ -144,6 +144,52 @@ drücken, dann Modi, Text, Regler und Umbenennen. Zeigt live das Bild des Badges
 Web Bluetooth braucht HTTPS oder localhost, deshalb funktioniert Verbinden aus dem
 Dateisystem nur in Chrome, das `file://` als sicher behandelt.
 
+### Programmieren lernen
+
+Unter https://schwammhirn.c3fl.de/code.html (lokal `web/code.html`) programmieren Kinder ab
+etwa 11 Jahren das Schwammhirn in Python. Beim ersten Besuch fragt die Seite nach Name und
+Avatar. Dann geht es durch 15 Level in 5 Welten (LED an, Variablen, `sleep`, Schleifen, Listen,
+Zufall, Taster, Funktionen, Pythagoras, Hirnareale, Laufschrift mit dem eigenen Namen) und ein
+freies Labor. Jedes Level hat ein neues Konzept mit Beispiel, oft eine Mathe-Ecke, eine
+Challenge mit Profi-Aufgabe, aufklappbare Hinweise und eine Lösung, die erst nach zwei Minuten
+erscheint. Level 1 beginnt mit einer Aufwärmübung: das Beispiel abtippen.
+
+Gamification: Ein Level öffnet sich erst, wenn das vorige geschafft ist. Pro Level gibt es drei
+Sterne (gelöst, ohne die Lösung anzusehen, Profi-Aufgabe), dazu XP, sieben Ränge vom
+Schwamm-Neuling zum Schwamm-Meister und zwölf Abzeichen. Ob eine Challenge gelöst ist, prüft die
+Seite automatisch. Name, Spielstand und Code stehen im localStorage des Browsers. „Abmelden“ im
+Profil löscht alles, aber erst nach Haken und Eintippen des Namens. `code.html?lehrer` öffnet
+alle Level und Lösungen sofort.
+
+Rechts stehen Editor, Simulation und Ausgabe. Python läuft im Browser
+([Skulpt](https://skulpt.org/)), das Bild geht live per USB (Web Serial) oder Bluetooth über
+das Kommando `frame` an das Badge. Die Firmware bleibt unverändert, das Badge zeigt das Programm,
+solange die Seite verbunden ist. Ein kurzer Druck auf einen Badge-Taster kommt als `ok pulse`
+zurück und zählt als `button()`. „Badge freigeben“ schaltet zurück auf `mode neurons`,
+„Namen aufs Badge“ setzt den eigenen Namen dauerhaft als Laufschrift (`text`).
+
+| Python | Bedeutung |
+| --- | --- |
+| `from schwamm import *` | holt die Befehle unten |
+| `led(nr, hell=255)`, `get(nr)` | LED 0–109 setzen (0–255) oder lesen |
+| `fill(hell=255)`, `clear()` | alle LEDs setzen, alle aus |
+| `LEDS`, `PATH` | 110, Liste aller LEDs als Weg (Nachbarn nebeneinander) |
+| `pos(nr)`, `nearest(x, y)` | Position 0–255 einer LED, nächste LED zu einem Punkt |
+| `AREAS`, `area(name)` | Namen der Hirnareale, LEDs eines Areals |
+| `button()` | `True`, wenn seit dem letzten Aufruf gedrückt wurde |
+| `text(s, x=0, y=6, size=3)`, `textwidth(s)` | Text ab Pixel x zeigen (Leinwand 48 × 40, gleiche Schrift wie die Laufschrift), Breite in Pixeln |
+| `scroll(s, speed=1)` | Text einmal durchlaufen lassen |
+| `from time import sleep, sleep_ms, ticks_ms, ticks_diff` | wie in MicroPython |
+
+Dateien: `web/code.html` (Seite), `web/code.js` (Bedienung), `web/game.js` (Profil, Sterne,
+XP, Ränge, Abzeichen), `web/lessons.js` (Level als Daten, hier Level ergänzen), `web/py.js` (Python-Laufzeit, Modul `schwamm`,
+kindgerechte Fehlermeldungen), `web/link.js` (USB/Bluetooth), `web/board.js` (Platine zeichnen,
+auch von `index.html` genutzt). Skulpt und CodeMirror 5 liegen in `web/vendor/`, damit die
+Seite auch bei schlechtem Workshop-WLAN ohne CDN läuft.
+
+Nach Änderungen am Lernpfad `code.html#selftest` öffnen: Jede Musterlösung muss ihre Prüfung
+bestehen und jedes Beispiel fehlerfrei laufen.
+
 Firmware flashen ohne Toolchain: Button „Firmware flashen“ (ESP Web Tools, Chrome/Edge am
 Desktop). Die Binaries liegen in `web/flash/`, die Seite zeigt den Commit-Hash der Version.
 Nach einer Firmware-Änderung: `pio run`, Code committen, dann `tools/export_firmware.sh` und

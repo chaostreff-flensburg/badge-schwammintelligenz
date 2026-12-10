@@ -9,8 +9,9 @@
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
   body { margin: 0; padding: 16px; font: 15px/1.4 system-ui, sans-serif; background: var(--bg); color: var(--fg); max-width: 720px; margin-inline: auto; }
-  h1 { font-size: 1.3rem; margin: 0 0 12px; display: flex; align-items: center; gap: 12px; }
+  h1 { font-size: 1.3rem; margin: 0 0 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
   h1 small { color: var(--dim); font-weight: normal; font-size: .85rem; }
+  h1 .navlink { margin-left: auto; font-size: .9rem; font-weight: normal; color: #111; background: var(--yel); padding: 8px 12px; border-radius: 8px; text-decoration: none; white-space: nowrap; }
   .card { background: var(--card); border-radius: 12px; padding: 12px; margin-bottom: 12px; }
   .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
   button { font: inherit; padding: 10px 14px; min-height: 44px; border-radius: 8px; border: 1px solid #444; background: #333; color: var(--fg); cursor: pointer; }
@@ -49,7 +50,7 @@
 </style>
 </head>
 <body>
-<h1>🧠 Schwammhirn <small id="state">Simulation</small></h1>
+<h1>🧠 Schwammhirn <small id="state">Simulation</small><a class="navlink" href="code.html">🧑‍💻 Programmieren lernen</a></h1>
 
 <div class="card row">
   <button id="connect">Mit Badge verbinden</button>
@@ -148,11 +149,12 @@
 
 <footer class="hint">
   Das Schwammhirn-Badge entstand für das <strong>Hacks on the Beach 2026</strong> in Flensburg.
-  Ein Projekt des <a href="https://c3fl.de/">Chaostreff Flensburg</a>.
+  Ein Projekt des <a href="https://c3fl.de/">Chaos Computer Club Flensburg e.V.</a>
   Schaltplan, Platine, Firmware und diese Seite: <a href="https://github.com/chaostreff-flensburg/badge-schwammintelligenz">github.com/chaostreff-flensburg/badge-schwammintelligenz</a>.
 </footer>
 
 <script src="led_map.js"></script>
+<script src="board.js"></script>
 <script>
 const SERVICE = '6e400001-b5a3-f393-e0a9-e50e24dcca9e';
 const RX = '6e400002-b5a3-f393-e0a9-e50e24dcca9e';
@@ -335,45 +337,9 @@ function simulate() {
 // Gleiche Umlaut-Ersetzung wie setText() in der Firmware
 const normalizeText = s => s.toUpperCase().replace(/Ä/g, 'A').replace(/Ö/g, 'O').replace(/Ü/g, 'U').replace(/ß/gi, 'SS').replace(/[^\x20-\x5A]/g, '?').slice(0, 63);
 
-// --- Zeichnen: Platine 1:1 aus led_map.js -------------------------------------
-const cv = $('brain'), ctx = cv.getContext('2d');
-cv.height = Math.round(cv.width / BOARD_ASPECT);
-const PAD = 10;
-const sx = v => PAD + v / 255 * (cv.width - 2 * PAD);
-const sy = v => PAD + v / 255 * (cv.height - 2 * PAD);
-const mm = cv.width / 100; // Pixel pro Millimeter (Platine ist ~100 mm breit)
-
-const boardPath = new Path2D();
-for (const poly of BOARD_OUTLINE) {
-  boardPath.moveTo(sx(poly[0]), sy(poly[1]));
-  for (let i = 2; i < poly.length; i += 2) boardPath.lineTo(sx(poly[i]), sy(poly[i + 1]));
-  boardPath.closePath();
-}
-
-function draw() {
-  ctx.clearRect(0, 0, cv.width, cv.height);
-  ctx.fillStyle = '#f0c010';
-  ctx.fill(boardPath);
-  ctx.strokeStyle = '#8a6d00';
-  ctx.lineWidth = 1.5;
-  ctx.stroke(boardPath);
-  ctx.fillStyle = '#1a1a14';
-  for (const [x, y, r] of BOARD_HOLES) { ctx.beginPath(); ctx.arc(sx(x), sy(y), r / 255 * (cv.width - 2 * PAD), 0, 7); ctx.fill(); }
-  const brightScale = connected ? 1 : st.bright / 15;
-  for (let i = 0; i < N; i++) {
-    const v = frame[i] / 255 * brightScale, x = sx(LED_XY[i][0]), y = sy(LED_XY[i][1]);
-    if (v > 0.02) {
-      const g = ctx.createRadialGradient(x, y, 0, x, y, 3.5 * mm);
-      g.addColorStop(0, `rgba(255,255,240,${v})`);
-      g.addColorStop(0.3, `rgba(255,250,200,${v * 0.6})`);
-      g.addColorStop(1, 'rgba(255,240,180,0)');
-      ctx.fillStyle = g;
-      ctx.beginPath(); ctx.arc(x, y, 3.5 * mm, 0, 7); ctx.fill();
-    }
-    ctx.fillStyle = v > 0.02 ? '#fffdf0' : '#c9a200';
-    ctx.fillRect(x - 0.35 * mm, y - 0.2 * mm, 0.7 * mm, 0.4 * mm); // XL-0201: 0,7 x 0,4 mm
-  }
-}
+// --- Zeichnen: Platine 1:1 aus led_map.js (board.js) ---------------------------
+const cv = $('brain'), board = createBoard(cv);
+const draw = () => board.draw(frame, connected ? 1 : st.bright / 15);
 
 // Serial-Kommandos, die den aktuellen Zustand herstellen. Endet mit Zeilenumbruch, damit das
 // Terminal auch die letzte Zeile ausführt.
@@ -485,16 +451,7 @@ function sendFrame() {
     send('frame ' + Array.from(painted, b => b.toString(16).padStart(2, '0')).join(''));
   }, 80);
 }
-function ledAt(e) {
-  const r = cv.getBoundingClientRect();
-  const x = (e.clientX - r.left) * cv.width / r.width, y = (e.clientY - r.top) * cv.height / r.height;
-  let best = -1, bd = (4 * mm) ** 2;
-  for (let i = 0; i < N; i++) {
-    const d = (sx(LED_XY[i][0]) - x) ** 2 + (sy(LED_XY[i][1]) - y) ** 2;
-    if (d < bd) { bd = d; best = i; }
-  }
-  return best;
-}
+const ledAt = board.ledAt;
 cv.addEventListener('pointerdown', e => {
   if (st.mode !== 'remote') { const i = ledAt(e); if (i >= 0) { triggerWave(i); send('pulse ' + i); } return; }
   const i = ledAt(e);
