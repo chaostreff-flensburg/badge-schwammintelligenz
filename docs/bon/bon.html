@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Schwammhirn – Bon</title>
+<!--
+  Bon für Thermodrucker, 102 mm Endlosrolle, nur Schwarz.
+  Passt in eine Tüte mit 14 cm Höhe, deshalb höchstens ca. 135 mm lang.
+  PDF bauen: tools/build_bon.sh  (Länge wird beim Laden gemessen und als @page gesetzt)
+-->
+<style>
+  @page { size: 102mm 140mm; margin: 0; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: #fff; color: #000; }
+  body {
+    width: 102mm;
+    padding: 3mm 4mm 3mm;
+    font-family: "DejaVu Sans", "Liberation Sans", Arial, sans-serif;
+    font-size: 8.4pt;
+    line-height: 1.25;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+  .head { display: flex; align-items: center; gap: 1.5mm; }
+  .head img { width: 18mm; height: 18mm; margin: -1.5mm -1.5mm -1.5mm -3mm; flex: none; }
+  .head h1 { margin: 0; font-size: 24pt; line-height: 1; letter-spacing: -0.5pt; }
+  .head .sub { font-size: 8.6pt; font-weight: 700; margin-top: 0.8mm; }
+  h2 {
+    margin: 2.6mm 0 1mm;
+    padding: 0.5mm 1.6mm;
+    background: #000; color: #fff;
+    font-size: 9pt; letter-spacing: 0.3pt;
+  }
+  table { width: 100%; border-collapse: collapse; }
+  td { padding: 0.55mm 1mm 0.55mm 0; border-bottom: 0.25mm solid #000; white-space: nowrap; }
+  tr:last-child td { border-bottom: 0; }
+  td.n { width: 7mm; font-weight: 700; }
+  td.ref { font-weight: 700; text-align: right; padding-right: 0; }
+  .note { font-size: 7.6pt; margin-top: 1mm; }
+  .flash { display: flex; gap: 3mm; align-items: center; }
+  .flash img { width: 25mm; height: 25mm; flex: none; image-rendering: pixelated; }
+  .url { font-size: 11.5pt; font-weight: 700; margin-bottom: 0.8mm; }
+  ol { margin: 0; padding-left: 4mm; }
+  .foot { display: flex; align-items: center; gap: 2mm; margin-top: 2.6mm;
+          border-top: 0.5mm dashed #000; padding-top: 2mm; }
+  .foot img { width: 12mm; height: 12mm; flex: none; margin: -1mm -1mm -1mm -2mm; }
+  .foot .org { font-size: 9pt; font-weight: 700; }
+  .foot .repo { font-size: 7.6pt; font-weight: 700; }
+</style>
+</head>
+<body>
+
+<div class="head">
+  <img src="rakete.png" alt="Rakete">
+  <div>
+    <h1>Schwammhirn</h1>
+    <div class="sub">Badge „Schwammintelligenz“ · c3fl</div>
+  </div>
+</div>
+
+<h2>TEILE · ALLE AUF DIE RÜCKSEITE</h2>
+<table>
+  <tr><td class="n">11×</td><td><b>Widerstand 10 Ω</b> 0805</td><td class="ref">R1 – R11</td></tr>
+  <tr><td class="n">2×</td><td><b>Widerstand 10 kΩ</b> 0805</td><td class="ref">R12, R13</td></tr>
+  <tr><td class="n">1×</td><td><b>Kondensator 1 µF</b> 0805</td><td class="ref">C1</td></tr>
+  <tr><td class="n">3×</td><td><b>Taster</b> SMD</td><td class="ref">SW1 – SW3</td></tr>
+  <tr><td class="n">1×</td><td><b>ESP32-C3-Zero</b> (USB-C zur Kante)</td><td class="ref">U1</td></tr>
+</table>
+<div class="note">10 Ω und 10 kΩ nicht verwechseln! Erst R und C, dann Taster, ESP32 zuletzt.
+  Die LEDs vorne sind schon bestückt.</div>
+
+<h2>FIRMWARE FLASHEN</h2>
+<div class="flash">
+  <img src="qr.svg" alt="QR-Code schwammhirn.c3fl.de">
+  <div>
+    <div class="url">schwammhirn.c3fl.de</div>
+    <ol>
+      <li>Badge per USB-C an den Rechner</li>
+      <li>Chrome/Edge: „Firmware flashen“</li>
+      <li>Steuern per Bluetooth, auch am Handy</li>
+    </ol>
+    <div class="note">Taster kurz: Welle · lang: nächster Modus</div>
+  </div>
+</div>
+
+<div class="foot">
+  <img src="rakete.png" alt="">
+  <div>
+    <div class="org">Chaos Computer Club Flensburg e.V.</div>
+    <div>c3fl.de · Ein Projekt vom Chaostreff Flensburg</div>
+    <div class="repo">github.com/chaostreff-flensburg/<br>badge-schwammintelligenz</div>
+  </div>
+</div>
+
+<script>
+  // Bonlänge = Inhaltshöhe, damit der Drucker genau so lang schneidet
+  (function () {
+    var mm = Math.ceil(document.body.getBoundingClientRect().height / 96 * 25.4) + 1;
+    var st = document.createElement('style');
+    st.textContent = '@page { size: 102mm ' + mm + 'mm; margin: 0; }';
+    document.head.appendChild(st);
+    document.title = 'Schwammhirn – Bon (' + mm + ' mm)';
+  })();
+</script>
+</body>
+</html>
