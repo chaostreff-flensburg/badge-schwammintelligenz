@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <title>Link-Vorschau · Schwammhirn</title>
+    <style>
+      body {
+        margin: 0;
+        padding: 24px;
+        background: #f0f0f0;
+        font-family: system-ui, sans-serif;
+      }
+      h1 {
+        margin: 0 0 4px;
+      }
+      h2 {
+        margin: 40px 0 12px;
+        border-bottom: 2px solid #ccc;
+      }
+      h3 {
+        margin: 0 0 8px;
+        color: #555;
+        font-size: 14px;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(560px, 1fr));
+        gap: 24px;
+        align-items: start;
+      }
+      .platform {
+        padding: 16px;
+        background: #fff;
+        border-radius: 8px;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/main.js"></script>
+  </body>
+</html>

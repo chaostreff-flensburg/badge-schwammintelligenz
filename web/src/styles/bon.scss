@@ -36,9 +36,8 @@ body {
   gap: 1.5mm;
 
   img {
-    width: 18mm;
-    height: 18mm;
-    margin: -1.5mm -1.5mm -1.5mm -3mm;
+    width: auto;
+    height: 16mm;
     flex: none;
   }
 
@@ -129,10 +128,9 @@ ol {
   padding-top: 2mm;
 
   img {
-    width: 12mm;
-    height: 12mm;
+    width: auto;
+    height: 11mm;
     flex: none;
-    margin: -1mm -1mm -1mm -2mm;
   }
 
   .org {
