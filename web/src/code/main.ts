@@ -1,4 +1,5 @@
 import 'virtual:uno.css';
+import '../shared/fonts';
 import '../styles/code.scss';
 import type CodeMirror from 'codemirror';
 

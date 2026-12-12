@@ -1,4 +1,5 @@
 import 'virtual:uno.css';
+import '../shared/fonts';
 import 'esp-web-tools/dist/install-button.js';
 import '../styles/control.scss';
 import { BadgeLink } from '../shared/badgeLink';

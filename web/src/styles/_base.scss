@@ -1,5 +1,5 @@
-$monospace: ui-monospace, monospace;
-$sans: system-ui, sans-serif;
+$monospace: 'JetBrains Mono Variable', ui-monospace, monospace;
+$sans: 'Jost Variable', system-ui, sans-serif;
 
 @mixin custom-properties {
   color-scheme: dark;
