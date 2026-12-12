@@ -1,0 +1,147 @@
+// Thermal receipt: black on white only, sizes in mm for the 102 mm paper roll.
+// Keep $paper-width in sync with PAPER_WIDTH_MM in src/bon.ts.
+$paper-width: 102mm;
+
+// Fallback until src/bon.ts sets the measured length.
+@page {
+  size: $paper-width 140mm;
+  margin: 0;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background: #fff;
+  color: #000;
+}
+
+body {
+  width: $paper-width;
+  padding: 3mm 4mm;
+  font-family: 'DejaVu Sans', 'Liberation Sans', Arial, sans-serif;
+  font-size: 8.4pt;
+  line-height: 1.25;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 1.5mm;
+
+  img {
+    width: 18mm;
+    height: 18mm;
+    margin: -1.5mm -1.5mm -1.5mm -3mm;
+    flex: none;
+  }
+
+  h1 {
+    margin: 0;
+    font-size: 24pt;
+    line-height: 1;
+    letter-spacing: -0.5pt;
+  }
+
+  .sub {
+    font-size: 8.6pt;
+    font-weight: 700;
+    margin-top: 0.8mm;
+  }
+}
+
+h2 {
+  margin: 2.6mm 0 1mm;
+  padding: 0.5mm 1.6mm;
+  background: #000;
+  color: #fff;
+  font-size: 9pt;
+  letter-spacing: 0.3pt;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+td {
+  padding: 0.55mm 1mm 0.55mm 0;
+  border-bottom: 0.25mm solid #000;
+  white-space: nowrap;
+
+  tr:last-child & {
+    border-bottom: 0;
+  }
+
+  &.n {
+    width: 7mm;
+    font-weight: 700;
+  }
+
+  &.ref {
+    font-weight: 700;
+    text-align: right;
+    padding-right: 0;
+  }
+}
+
+.note {
+  font-size: 7.6pt;
+  margin-top: 1mm;
+}
+
+.flash {
+  display: flex;
+  gap: 3mm;
+  align-items: center;
+
+  img {
+    width: 25mm;
+    height: 25mm;
+    flex: none;
+    image-rendering: pixelated;
+  }
+}
+
+.url {
+  font-size: 11.5pt;
+  font-weight: 700;
+  margin-bottom: 0.8mm;
+}
+
+ol {
+  margin: 0;
+  padding-left: 4mm;
+}
+
+.foot {
+  display: flex;
+  align-items: center;
+  gap: 2mm;
+  margin-top: 2.6mm;
+  border-top: 0.5mm dashed #000;
+  padding-top: 2mm;
+
+  img {
+    width: 12mm;
+    height: 12mm;
+    flex: none;
+    margin: -1mm -1mm -1mm -2mm;
+  }
+
+  .org {
+    font-size: 9pt;
+    font-weight: 700;
+  }
+
+  .repo {
+    font-size: 7.6pt;
+    font-weight: 700;
+  }
+}

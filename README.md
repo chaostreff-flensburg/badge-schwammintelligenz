@@ -213,6 +213,10 @@ npm run format     # Oxfmt
 Icons immer mit vollem Klassennamen schreiben, zum Beispiel `icon('i-mingcute-play-line')`,
 sonst findet UnoCSS sie nicht. Namen: https://www.mingcute.com
 
+Der Bon für den Thermodrucker (102-mm-Rolle, liegt dem Bausatz bei) ist die Seite `web/bon.html`
+(Stil `web/src/styles/bon.scss`, `web/src/bon.ts` setzt die Seitenlänge auf die Inhaltshöhe).
+`tools/build_bon.sh` baut daraus `docs/bon/bon.pdf`.
+
 Deployment: Das `Dockerfile` im Repo-Root baut `web/` mit Node und liefert nur `web/dist/` per
 nginx aus (`nginx.conf`: eigene 404-Seite, `/code` ohne `.html`, alte `.html`-Links leiten um,
 `/assets/` 7 Tage im Cache, HTML und Firmware immer frisch). In Coolify eine

@@ -19,6 +19,7 @@ const config: UserConfig = defineConfig({
         index: resolve(projectRoot, 'index.html'),
         code: resolve(projectRoot, 'code.html'),
         notFound: resolve(projectRoot, '404.html'),
+        bon: resolve(projectRoot, 'bon.html'),
       },
     },
   },
