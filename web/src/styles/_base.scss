@@ -46,3 +46,60 @@ footer {
   padding-top: 12px;
   border-top: 1px solid #333;
 }
+
+// Toasts, see web/src/shared/toast.ts
+#toasts {
+  position: fixed;
+  left: 14px;
+  bottom: 14px;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.toast {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  background: #2f2b17;
+  border: 1px solid var(--yel);
+  border-radius: 12px;
+  padding: 10px 14px;
+  max-width: 340px;
+  box-shadow: 0 8px 24px #000a;
+  animation: toast-in 0.35s ease-out;
+  transition:
+    opacity 0.4s,
+    transform 0.4s;
+
+  &.badge {
+    border-color: #c792ea;
+    background: #2a2430;
+  }
+
+  &.out {
+    opacity: 0;
+    transform: translateX(-20px);
+  }
+
+  .big {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.8rem;
+  }
+
+  // #toasts lets clicks through, links inside a toast still work
+  a {
+    pointer-events: auto;
+  }
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+}

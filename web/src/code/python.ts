@@ -216,16 +216,21 @@ function explainSyntaxError(message: string, lines: readonly string[], line: num
 }
 
 function explainTypeError(message: string): string {
-  if (/concatenate|unsupported operand.*str|must be str/.test(message)) {
+  // Skulpt and MicroPython word these differently, both are handled.
+  if (
+    /concatenate|unsupported operand.*str|must be str|unsupported types for .*'str'|can't convert .* to str implicitly/.test(
+      message,
+    )
+  ) {
     return 'Text und Zahlen kann man nicht mit + zusammenkleben. Tipp: print("Punkte:", punkte) mit Komma, oder str(punkte).';
   }
   if (/takes|argument/.test(message)) {
     return `Da stimmt die Anzahl der Werte in den Klammern nicht. ${message}`;
   }
-  if (message.includes('not callable')) {
+  if (message.includes('not callable') || message.includes("isn't callable")) {
     return `Das ist kein Befehl, den man mit () aufrufen kann. ${message}`;
   }
-  if (message.includes('not iterable')) {
+  if (message.includes('not iterable') || message.includes("isn't iterable")) {
     return 'Mit for kann man nur durch Listen oder range(...) gehen, nicht durch eine einzelne Zahl. Tipp: for i in range(zahl):';
   }
   return message;
@@ -256,7 +261,7 @@ function explainError(
     case 'ZeroDivisionError':
       return 'Durch 0 teilen geht nicht, auch nicht für Computer!';
     case 'ImportError':
-      return `Das Modul „${/named (\S+)/.exec(message)?.[1] ?? '?'}“ gibt es hier nicht. Es gibt schwamm, time, random und math.`;
+      return `Das Modul „${(/named (\S+)/.exec(message)?.[1] ?? '?').replaceAll(/['"]/g, '')}“ gibt es hier nicht. Es gibt schwamm, time, random und math.`;
     default:
       return message;
   }
@@ -272,6 +277,23 @@ function describeError(error: unknown, code: string): PythonError {
   const line = error.traceback?.[0]?.lineno ?? Number(/on line (\d+)/.exec(raw)?.[1] ?? 0);
   const text = explainError(error.tp$name, message, code.split('\n'), line);
   return { line, text, raw };
+}
+
+/**
+ * Explains an error that a program reported while running on the badge (MicroPython).
+ * @param type Python exception type, for example `NameError`.
+ * @param message Message of the exception.
+ * @param code The program that ran on the badge.
+ * @param line 1-based line number, 0 if unknown.
+ */
+export function explainBadgeError(
+  type: string,
+  message: string,
+  code: string,
+  line: number,
+): PythonError {
+  const raw = message === '' ? type : `${type}: ${message}`;
+  return { line, text: explainError(type, message, code.split('\n'), line), raw };
 }
 
 /** Starts loading the Python runtime in the background, so the first run starts quickly. */

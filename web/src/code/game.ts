@@ -167,6 +167,11 @@ export const BADGES = {
     title: 'Forscher',
     description: 'Im Labor ein eigenes Programm gestartet',
   },
+  badge: {
+    icon: 'i-mingcute-upload-2-line',
+    title: 'Für immer',
+    description: 'Ein Programm aufs Badge gespeichert',
+  },
   meister: {
     icon: 'i-mingcute-vip-2-line',
     title: 'Schwamm-Meister',

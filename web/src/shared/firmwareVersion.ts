@@ -10,6 +10,11 @@ export interface BadgeVersion {
 export const LEGACY_PROTOCOL = 1;
 /** First protocol level that streams `mirror on` frames over USB serial too. */
 export const USB_MIRROR_PROTOCOL = 2;
+/**
+ * First protocol level with the `prog` commands: Python programs are stored on the badge and run
+ * there without a computer, in the badge mode `code`.
+ */
+export const BADGE_PROGRAM_PROTOCOL = 3;
 
 const VERSION_REPLY = /^version fw=(\S+) proto=(\d+)/;
 

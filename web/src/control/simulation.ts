@@ -3,7 +3,15 @@ import type { Glyph } from '../shared/ledMap';
 import { AREAS, FONT5X7, LED_AREA, LED_RC, LED_XY } from '../shared/ledMap';
 
 /** Animation modes of the firmware. */
-export type BadgeMode = 'neurons' | 'pulse' | 'cortex' | 'radar' | 'text' | 'remote' | 'test';
+export type BadgeMode =
+  | 'neurons'
+  | 'pulse'
+  | 'cortex'
+  | 'radar'
+  | 'text'
+  | 'remote'
+  | 'test'
+  | 'code';
 
 /** All modes in the order of the mode buttons. */
 export const BADGE_MODES: readonly BadgeMode[] = [
@@ -14,6 +22,7 @@ export const BADGE_MODES: readonly BadgeMode[] = [
   'text',
   'remote',
   'test',
+  'code',
 ];
 
 /** Checks whether a string names a firmware mode. */
@@ -138,6 +147,10 @@ export class BadgeSimulation {
       case 'test':
         this.renderTest();
         return;
+      case 'code':
+        // The program stored on the badge is unknown here; the live image shows the real frame.
+        this.options.frame.fill(0);
+        break;
     }
     this.lastTestStep = -1;
     this.renderWaves();

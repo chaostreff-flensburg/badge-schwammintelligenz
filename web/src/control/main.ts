@@ -15,6 +15,7 @@ import {
   toHex,
 } from '../shared/dom';
 import {
+  BADGE_PROGRAM_PROTOCOL,
   compareVersions,
   LEGACY_PROTOCOL,
   parseVersionReply,
@@ -22,6 +23,7 @@ import {
 } from '../shared/firmwareVersion';
 import type { BadgeVersion } from '../shared/firmwareVersion';
 import { LED_XY } from '../shared/ledMap';
+import { toast } from '../shared/toast';
 import { setupChangelogDialog } from './changelogDialog';
 import { BadgeSimulation, isBadgeMode, normalizeBadgeText } from './simulation';
 import type { BadgeMode, BadgeSettings, RadarInput } from './simulation';
@@ -48,7 +50,7 @@ const SLIDERS: readonly SliderSetting[] = [
 const SLIDER_SEND_DELAY_MS = 150;
 const PAINT_SEND_DELAY_MS = 80;
 const STATUS_PATTERN =
-  /mode=(\w+) speed=(\d+) bright=(\d+) tsize=(\d+) ty=(\d+) text=(.*) sync=(\w+) gen=\d+ id=\w+ peers=(\d+) name=(.*)$/;
+  /mode=(\w+) speed=(\d+) bright=(\d+) tsize=(\d+) ty=(\d+) text=(.*) sync=(\w+) gen=\d+ id=\w+ peers=(\d+) name=(.*?)(?: prog=\w+)?$/;
 
 interface ControlElements {
   readonly state: HTMLElement;
@@ -232,6 +234,7 @@ function tick(): void {
 function canvasHintFor(mode: BadgeMode): string {
   if (mode === 'remote') return 'LEDs antippen oder ziehen zum Malen.';
   if (mode === 'test') return 'Löt-Test läuft, Meldungen im Log.';
+  if (mode === 'code') return 'Dein Programm von der Programmieren-Seite läuft auf dem Badge.';
   if (hasLiveImage()) return 'Live-Bild des Badges.';
   if (link.connected && badgeVersion !== null) {
     return 'Simulation. Diese Firmware sendet über USB kein Live-Bild, unten neu flashen.';
@@ -298,10 +301,19 @@ function handleMirrorFrame(line: string): boolean {
   return true;
 }
 
+/** Shows the mode button „Eigenes Programm“ only for badges that can store programs. */
+function updateCodeModeButton(): void {
+  const button = elements.modes.querySelector<HTMLButtonElement>('button[data-mode="code"]');
+  if (button !== null) {
+    button.hidden = (badgeProtocol() ?? 0) < BADGE_PROGRAM_PROTOCOL;
+  }
+}
+
 function handleVersionReply(line: string): boolean {
   const version = parseVersionReply(line);
   if (version === null) return false;
   badgeVersion = version;
+  updateCodeModeButton();
   if (version === 'legacy') {
     appendLog(
       link.kind === 'usb'
@@ -337,11 +349,18 @@ function handleBadgeLine(line: string): void {
   if (line.startsWith('ok text')) {
     applyMode('text');
   }
+  if (line === 'err mode no program') {
+    toast(
+      `<span class="big">${icon('i-mingcute-code-line')}</span><div>Auf dem Badge ist noch kein Programm. Speichere eins auf der <a href="/code">Programmieren-Seite</a>.</div>`,
+    );
+    send('status');
+  }
 }
 
 function handleConnectionChange(): void {
   const connected = link.connected;
   badgeVersion = null;
+  updateCodeModeButton();
   showFirmwareInfo();
   if (link.kind === 'usb') {
     elements.state.textContent = 'verbunden per USB';

@@ -8,6 +8,13 @@ import {
   requireChild,
   requireElement,
 } from '../shared/dom';
+import {
+  BADGE_PROGRAM_PROTOCOL,
+  LEGACY_PROTOCOL,
+  parseVersionReply,
+} from '../shared/firmwareVersion';
+import { parseProgramLine } from './badgeProgram';
+import type { ProgramEvent } from './badgeProgram';
 import { toast } from './effects';
 import { award, badgeName } from './game';
 import { stop } from './python';
@@ -15,6 +22,15 @@ import { stop } from './python';
 /** Badge connection of the coding page. */
 export interface BadgeConnection {
   readonly link: BadgeLink;
+  /** Protocol level of the connected badge, null until it answered `version` or when offline. */
+  readonly protocol: number | null;
+  /**
+   * Asks the connected badge for its protocol level if it is not known yet.
+   * @returns The protocol level, {@link LEGACY_PROTOCOL} if the badge does not answer in time.
+   */
+  queryProtocol(): Promise<number>;
+  /** Opens the connect dialog. */
+  openDialog(): void;
   /** Sends a wave to the badge (and badges nearby) without counting it as a button press. */
   celebrate(): void;
 }
@@ -23,6 +39,10 @@ export interface BadgeConnection {
 export interface ConnectionOptions {
   /** Called when the button on the real badge was pressed. */
   readonly onBadgeButton: () => void;
+  /** Called with every message of the program running on the badge (`prog out` and so on). */
+  readonly onProgramLine?: (event: ProgramEvent) => void;
+  /** Called when the connection opens or closes. */
+  readonly onConnectionChange?: (connected: boolean) => void;
 }
 
 /** Wires the connect dialog, the badge link and the "name on badge" action. */
@@ -34,7 +54,9 @@ export function setupConnection(options: ConnectionOptions): BadgeConnection {
   const offPanel = requireElement('connOff', HTMLElement);
   const onPanel = requireElement('connOn', HTMLElement);
   const stateText = requireElement('connState', HTMLElement);
+  const loadButton = requireElement('loadFromBadge', HTMLButtonElement);
   let ignoredPulses = 0;
+  let protocol: number | null = null;
 
   const updateUi = (note?: string): void => {
     const connected = link.connected;
@@ -42,6 +64,7 @@ export function setupConnection(options: ConnectionOptions): BadgeConnection {
       ? `${icon('i-mingcute-check-circle-line')} Badge verbunden`
       : `${icon('i-mingcute-plugin-line')} Badge verbinden`;
     connectButton.classList.toggle('on', connected);
+    loadButton.disabled = (protocol ?? 0) < BADGE_PROGRAM_PROTOCOL;
     offPanel.hidden = connected;
     onPanel.hidden = !connected;
     const transport = link.kind === 'usb' ? 'USB' : `Bluetooth (${link.name})`;
@@ -51,6 +74,17 @@ export function setupConnection(options: ConnectionOptions): BadgeConnection {
   };
 
   const handleLine = (line: string): void => {
+    const version = parseVersionReply(line);
+    if (version !== null) {
+      protocol = version === 'legacy' ? LEGACY_PROTOCOL : version.protocol;
+      updateUi();
+      return;
+    }
+    const programEvent = parseProgramLine(line);
+    if (programEvent !== null) {
+      options.onProgramLine?.(programEvent);
+      return;
+    }
     if (line.startsWith('ok pulse')) {
       link.burst();
       if (ignoredPulses > 0) {
@@ -67,8 +101,11 @@ export function setupConnection(options: ConnectionOptions): BadgeConnection {
   const link = new BadgeLink({
     onLine: handleLine,
     onChange: () => {
+      protocol = null;
       updateUi();
+      options.onConnectionChange?.(link.connected);
       if (!link.connected) return;
+      void link.send('version');
       award('hardware');
       dialog.close();
       toast(
@@ -156,8 +193,27 @@ export function setupConnection(options: ConnectionOptions): BadgeConnection {
   }
   updateUi();
 
+  const queryProtocol = async (): Promise<number> => {
+    if (protocol !== null) return protocol;
+    const reply = link.waitForLine((line) => parseVersionReply(line) !== null, 2000);
+    void link.send('version');
+    try {
+      await reply;
+    } catch {
+      return LEGACY_PROTOCOL;
+    }
+    return protocol ?? LEGACY_PROTOCOL;
+  };
+
   return {
     link,
+    get protocol(): number | null {
+      return protocol;
+    },
+    queryProtocol,
+    openDialog: () => {
+      dialog.showModal();
+    },
     celebrate: () => {
       if (!link.connected) return;
       ignoredPulses += 1;

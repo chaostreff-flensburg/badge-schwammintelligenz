@@ -29,6 +29,14 @@ export interface BadgeLinkCallbacks {
 
 type ByteWriter = (data: Uint8Array<ArrayBuffer>) => Promise<void>;
 
+/** Pending {@link BadgeLink.waitForLine} call. */
+interface LineWaiter {
+  readonly test: (line: string) => boolean;
+  readonly resolve: (line: string) => void;
+  readonly reject: (reason: Error) => void;
+  timeoutId?: number;
+}
+
 const SERIAL_BAUD_RATE = 115200;
 const USB_FRAME_GAP_MS = 66;
 const BLE_FRAME_GAP_MS = 50;
@@ -58,6 +66,8 @@ export class BadgeLink {
   private write: ByteWriter | null = null;
   private usbDisconnectListener: ((event: Event) => void) | null = null;
   private lineBuffer = '';
+  private readonly waiters = new Set<LineWaiter>();
+  private readonly listeners = new Set<(line: string) => void>();
   private readonly callbacks: BadgeLinkCallbacks;
 
   /**
@@ -188,6 +198,33 @@ export class BadgeLink {
   }
 
   /**
+   * Resolves with the first reply line matching `test`, rejects after `timeoutMs`.
+   * Register the wait before sending the command it answers. The line still goes to `onLine`.
+   * @throws {Error} If no matching line arrives in time or the connection closes.
+   */
+  waitForLine(test: (line: string) => boolean, timeoutMs = 3000): Promise<string> {
+    return new Promise<string>((resolve, reject) => {
+      const waiter: LineWaiter = { test, resolve, reject };
+      waiter.timeoutId = window.setTimeout((): void => {
+        this.waiters.delete(waiter);
+        reject(new Error('Das Badge antwortet nicht. Ist es noch verbunden?'));
+      }, timeoutMs);
+      this.waiters.add(waiter);
+    });
+  }
+
+  /**
+   * Calls `listener` with every reply line, in addition to `onLine`.
+   * @returns A function that removes the listener again.
+   */
+  listen(listener: (line: string) => void): () => void {
+    this.listeners.add(listener);
+    return (): void => {
+      this.listeners.delete(listener);
+    };
+  }
+
+  /**
    * Keeps resending frames for a while, even unchanged ones. After a pulse the firmware draws a
    * wave straight into its frame in paint mode; fresh frames let it run across cleanly.
    * @param durationMs How long to keep resending, the wave itself lasts 1.8 s.
@@ -241,9 +278,23 @@ export class BadgeLink {
       const line = this.lineBuffer.slice(0, lineEnd).trim();
       this.lineBuffer = this.lineBuffer.slice(lineEnd + 1);
       if (line !== '') {
+        this.resolveWaiters(line);
+        this.listeners.forEach((listener) => {
+          listener(line);
+        });
         this.callbacks.onLine?.(line);
       }
       lineEnd = this.lineBuffer.search(/[\r\n]/);
+    }
+  }
+
+  private resolveWaiters(line: string): void {
+    for (const waiter of this.waiters) {
+      if (waiter.test(line)) {
+        this.waiters.delete(waiter);
+        window.clearTimeout(waiter.timeoutId);
+        waiter.resolve(line);
+      }
     }
   }
 
@@ -263,6 +314,11 @@ export class BadgeLink {
     this.write = null;
     this.busy = false;
     this.queue = Promise.resolve();
+    for (const waiter of this.waiters) {
+      window.clearTimeout(waiter.timeoutId);
+      waiter.reject(new Error('Verbindung getrennt'));
+    }
+    this.waiters.clear();
     if (this.usbDisconnectListener !== null) {
       navigator.serial.removeEventListener('disconnect', this.usbDisconnectListener);
       this.usbDisconnectListener = null;

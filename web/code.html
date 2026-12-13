@@ -61,6 +61,9 @@
 
     <div class="card" id="selftestCard" hidden>
       <b>Selbsttest</b>
+      <button id="selftestConnect" hidden>
+        <i class="ic i-mingcute-plugin-line" aria-hidden="true"></i> Badge verbinden
+      </button>
       <pre id="selftest"></pre>
     </div>
 
@@ -170,6 +173,12 @@
             <i class="ic i-mingcute-refresh-anticlockwise-1-line" aria-hidden="true"></i>
             Zurücksetzen
           </button>
+          <button
+            id="toBadge"
+            title="Programm aufs Badge speichern, es läuft dann ohne Computer weiter"
+          >
+            <i class="ic i-mingcute-upload-2-line" aria-hidden="true"></i> Aufs Badge
+          </button>
           <span id="runState" class="hint">Strg+Enter startet</span>
           <button id="toLesson">
             <i class="ic i-mingcute-book-6-line" aria-hidden="true"></i> Aufgabe
@@ -275,6 +284,10 @@
             <i class="ic i-mingcute-idcard-line" aria-hidden="true"></i> Meinen Namen dauerhaft aufs
             Badge<small>läuft dann als Laufschrift, auch ohne Computer</small>
           </button>
+          <button id="loadFromBadge" disabled>
+            <i class="ic i-mingcute-download-2-line" aria-hidden="true"></i> Programm vom Badge
+            holen<small>ersetzt den Code im Editor durch das Programm auf dem Badge</small>
+          </button>
           <button id="release">
             <i class="ic i-mingcute-brain-line" aria-hidden="true"></i> Badge freigeben<small
               >zeigt wieder seine eigenen Animationen,
@@ -324,7 +337,8 @@
 
     <footer class="hint">
       Python läuft hier im Browser (Skulpt), das Bild geht per USB oder Bluetooth live auf dein
-      Badge. Die Befehle sind nah an MicroPython. Ein Projekt des
+      Badge. Mit „Aufs Badge“ läuft dein Programm mit MicroPython direkt auf dem Badge, auch ohne
+      Computer. Ein Projekt des
       <a href="https://c3fl.de/">Chaos Computer Club Flensburg e.&nbsp;V.</a>, Quellcode:
       <a href="https://github.com/chaostreff-flensburg/badge-schwammintelligenz"
         >github.com/chaostreff-flensburg/badge-schwammintelligenz</a
