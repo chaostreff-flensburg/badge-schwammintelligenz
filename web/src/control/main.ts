@@ -48,6 +48,10 @@ const SLIDERS: readonly SliderSetting[] = [
   { command: 'ty', key: 'textTop' },
 ];
 const SLIDER_SEND_DELAY_MS = 150;
+/** How long to wait for the answer to `version` before asking again. */
+const VERSION_RETRY_MS = 1200;
+/** Covers a badge that restarts when the USB port opens and needs about a second to boot. */
+const VERSION_ATTEMPTS = 6;
 const PAINT_SEND_DELAY_MS = 80;
 const STATUS_PATTERN =
   /mode=(\w+) speed=(\d+) bright=(\d+) tsize=(\d+) ty=(\d+) text=(.*) sync=(\w+) gen=\d+ id=\w+ peers=(\d+) name=(.*?)(?: prog=\w+)?$/;
@@ -380,6 +384,29 @@ function handleConnectionChange(): void {
   }
 }
 
+/**
+ * Asks the badge for its firmware version until it answers. The reply drives the firmware info,
+ * the live image over USB and the update popup. Opening the USB port can restart the badge, and
+ * commands sent while it boots are lost, so one `version` is not enough.
+ * Firmware before 1.1.0 answers "err unknown: version", which counts as an answer.
+ */
+async function queryVersion(): Promise<void> {
+  for (let attempt = 0; attempt < VERSION_ATTEMPTS; attempt += 1) {
+    if (!link.connected || badgeVersion !== null) return;
+    const reply = link.waitForLine((line) => parseVersionReply(line) !== null, VERSION_RETRY_MS);
+    await link.send('version');
+    try {
+      await reply;
+      return;
+    } catch {
+      // Lost or the badge is still booting, ask again.
+    }
+  }
+  if (link.connected && badgeVersion === null) {
+    appendLog('Das Badge meldet keine Firmware-Version.');
+  }
+}
+
 async function connect(kind: ConnectionKind): Promise<void> {
   if (kind === 'usb') {
     await link.connectUsb();
@@ -388,8 +415,8 @@ async function connect(kind: ConnectionKind): Promise<void> {
     await link.connectBle();
     appendLog(`verbunden mit ${link.name}`);
   }
-  // Firmware before 1.1.0 answers "err unknown: version" and mirrors only over Bluetooth.
-  await link.send('version');
+  await queryVersion();
+  // After the version, so a badge that restarted on connect has booted and keeps the stream on.
   await link.send('mirror on');
   await link.send('status');
 }
