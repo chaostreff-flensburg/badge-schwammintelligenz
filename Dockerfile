@@ -3,11 +3,14 @@
 FROM node:22-alpine AS build
 # Gleiche Ordnerstruktur wie im Repo, der Web-Build liest ../firmware (Changelog und Version).
 WORKDIR /app/web
-COPY web/package.json web/package-lock.json ./
-RUN npm ci
+# pnpm kommt über Corepack aus node:22 in der Version aus "packageManager" in package.json.
+ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0
+RUN corepack enable
+COPY web/package.json web/pnpm-lock.yaml ./
+RUN pnpm install --frozen-lockfile
 COPY firmware/CHANGELOG.yml firmware/version.h ../firmware/
 COPY web/ ./
-RUN npm run build
+RUN pnpm run build
 
 FROM nginx:alpine
 COPY nginx.conf /etc/nginx/conf.d/default.conf

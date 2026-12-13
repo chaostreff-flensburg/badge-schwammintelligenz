@@ -4,5 +4,5 @@
   "singleQuote": true,
   "trailingComma": "all",
   "sortImports": true,
-  "ignorePatterns": ["dist", "node_modules", "public", "package-lock.json", "src/shared/ledMap.ts"]
+  "ignorePatterns": ["dist", "node_modules", "public", "pnpm-lock.yaml", "src/shared/ledMap.ts"]
 }
