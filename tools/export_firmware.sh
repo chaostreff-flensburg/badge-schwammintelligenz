@@ -7,12 +7,15 @@ cd "$(dirname "$0")/.."
 BUILD=.pio/build/esp32c3zero
 BOOT_APP0=$(find ~/.platformio/packages/framework-arduinoespressif32 -name boot_app0.bin | head -1)
 FLASH=web/public/flash
-VERSION=$(git describe --always --dirty) # vor dem Kopieren, sonst macht $FLASH den Baum "dirty"
+VERSION=$(sed -n 's/^#define FIRMWARE_VERSION "\(.*\)"$/\1/p' firmware/version.h)
+[ -n "$VERSION" ] || { echo "FIRMWARE_VERSION fehlt in firmware/version.h" >&2; exit 1; }
+BUILD_ID=$(git describe --always --dirty) # vor dem Kopieren, sonst macht $FLASH den Baum "dirty"
 cp "$BUILD/bootloader.bin" "$BUILD/partitions.bin" "$BUILD/firmware.bin" "$BOOT_APP0" "$FLASH/"
 cat > "$FLASH/manifest.json" <<JSON
 {
   "name": "Schwammhirn",
   "version": "$VERSION",
+  "build": "$BUILD_ID",
   "new_install_prompt_erase": true,
   "builds": [
     {
@@ -27,4 +30,4 @@ cat > "$FLASH/manifest.json" <<JSON
   ]
 }
 JSON
-echo "$FLASH/ aktualisiert, Version $VERSION"
+echo "$FLASH/ aktualisiert, Version $VERSION ($BUILD_ID)"

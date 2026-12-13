@@ -25,8 +25,10 @@
 //   pulse              Welle auslösen (auch auf Badges in Reichweite); im Löt-Test: Test neu starten
 //   frame <220 Hex>    Rohbild, ein Byte pro LED, schaltet auf Modus remote
 //   sync <on|off>      Sync mit anderen Badges
-//   mirror <on|off>    Framebuffer als "F<hex>" per BLE-Notify streamen (~10 Hz)
+//   mirror <on|off>    Framebuffer als "F<hex>" streamen (~10 Hz), über den Weg, auf dem das
+//                      Kommando kam (BLE-Notify oder Serial)
 //   status             Zustand ausgeben
+//   version            Firmware- und Protokollversion ausgeben: "version fw=<x.y.z> proto=<n>"
 //   peers              Badges in Reichweite mit Signalstärke auflisten
 
 #include <Arduino.h>
@@ -40,6 +42,7 @@
 
 #include "led_map.h"
 #include "font5x7.h"
+#include "version.h"
 
 constexpr int MATRIX_PINS[PIN_COUNT] = {5, 6, 4, 7, 3, 8, 2, 9, 1, 0, 20}; // Col0..Col10
 constexpr int BUTTON_PIN = 21; // alle drei Taster parallel, aktiv HIGH
@@ -49,6 +52,8 @@ constexpr int BUTTON_PIN = 21; // alle drei Taster parallel, aktiv HIGH
 constexpr int STATUS_LED = SOC_GPIO_PIN_COUNT + 10;
 
 // Typen stehen vor der ersten Funktion, weil der Arduino-Präprozessor dort seine Prototypen einfügt.
+enum CommandSource : uint8_t { FROM_BADGE, FROM_SERIAL, FROM_BLE }; // woher ein Kommando kam
+
 enum Mode : uint8_t { NEURONS, PULSE, CORTEX, RADAR, TEXT, TEST, REMOTE, MODE_COUNT }; // Taster rotiert bis TEST; ab TEST kein Sync, kein Speichern
 
 struct __attribute__((packed)) SyncPacket
@@ -130,7 +135,8 @@ struct State
   uint8_t textScale = 3;  // 1..5
   uint8_t textY = 6;      // 0..30
   bool syncEnabled = true;
-  bool mirror = false;
+  bool mirrorBle = false;    // Framebuffer per BLE-Notify streamen
+  bool mirrorSerial = false; // Framebuffer per Serial streamen
 } st;
 
 uint8_t fb[LED_COUNT];      // Framebuffer 0..255
@@ -571,7 +577,7 @@ int hexVal(char c)
   return -1;
 }
 
-void handleCommand(String line)
+void handleCommand(String line, CommandSource source)
 {
   line.trim();
   if (line.isEmpty()) return;
@@ -666,8 +672,10 @@ void handleCommand(String line)
   }
   else if (cmd == "mirror")
   {
-    st.mirror = arg != "off" && arg != "0";
-    reply(String("ok mirror ") + (st.mirror ? "on" : "off"));
+    bool on = arg != "off" && arg != "0";
+    if (source == FROM_BLE) st.mirrorBle = on;
+    else if (source == FROM_SERIAL) st.mirrorSerial = on;
+    reply(String("ok mirror ") + (on ? "on" : "off"));
   }
   else if (cmd == "peers")
   {
@@ -681,6 +689,10 @@ void handleCommand(String line)
     reply(String("mode=") + MODE_NAMES[st.mode] + " speed=" + st.speed + " bright=" + st.brightness + " tsize=" + st.textScale +
           " ty=" + st.textY + " text=" + st.text + " sync=" + (st.syncEnabled ? "on" : "off") + " gen=" + generation + " id=" + String(myId, HEX) + " peers=" + peerCount() + " name=" + st.name);
   }
+  else if (cmd == "version")
+  {
+    reply(String("version fw=") + FIRMWARE_VERSION + " proto=" + PROTOCOL_VERSION);
+  }
   else reply("err unknown: " + cmd);
 }
 
@@ -689,7 +701,7 @@ class RxCallbacks : public NimBLECharacteristicCallbacks
   void onWrite(NimBLECharacteristic* c, NimBLEConnInfo&) override
   {
     std::string v = c->getValue();
-    handleCommand(String(v.c_str()));
+    handleCommand(String(v.c_str()), FROM_BLE);
   }
 } rxCallbacks;
 
@@ -698,7 +710,7 @@ class ServerCallbacks : public NimBLEServerCallbacks
   void onConnect(NimBLEServer*, NimBLEConnInfo&) override { rgbLedWrite(STATUS_LED, 0, 0, 16); }
   void onDisconnect(NimBLEServer*, NimBLEConnInfo&, int) override
   {
-    st.mirror = false;
+    st.mirrorBle = false;
     rgbLedWrite(STATUS_LED, 0, 0, 0);
   }
 } serverCallbacks;
@@ -706,7 +718,8 @@ class ServerCallbacks : public NimBLEServerCallbacks
 void sendMirror()
 {
   static uint32_t last = 0;
-  if (!st.mirror || millis() - last < 100 || !NimBLEDevice::getServer()->getConnectedCount()) return;
+  bool toBle = st.mirrorBle && NimBLEDevice::getServer()->getConnectedCount();
+  if ((!toBle && !st.mirrorSerial) || millis() - last < 100) return;
   last = millis();
   static char buf[1 + LED_COUNT * 2];
   buf[0] = 'F';
@@ -715,7 +728,14 @@ void sendMirror()
     buf[1 + 2 * i] = "0123456789abcdef"[fb[i] >> 4];
     buf[2 + 2 * i] = "0123456789abcdef"[fb[i] & 15];
   }
-  txChar->notify((const uint8_t*)buf, sizeof(buf));
+  if (toBle) txChar->notify((const uint8_t*)buf, sizeof(buf));
+  // Nur senden, wenn die Zeile ganz in den Puffer passt. Liest am Rechner niemand mit, läuft der
+  // Puffer voll, dann fällt das Bild aus, statt loop() bei jedem Schreiben zu bremsen.
+  if (st.mirrorSerial && Serial.availableForWrite() >= (int)sizeof(buf) + 2)
+  {
+    Serial.write((const uint8_t*)buf, sizeof(buf));
+    Serial.write("\r\n");
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -740,7 +760,7 @@ void handleButton()
   if (!now && last)
   {
     releasedAt = millis();
-    if (!longFired) handleCommand("pulse");
+    if (!longFired) handleCommand("pulse", FROM_BADGE);
   }
   last = now;
 }
@@ -839,7 +859,7 @@ void setup()
   rgbLedWrite(STATUS_LED, 0, 16, 0);
   delay(200);
   rgbLedWrite(STATUS_LED, 0, 0, 0);
-  handleCommand("status");
+  handleCommand("status", FROM_BADGE);
 }
 
 void loop()
@@ -850,7 +870,7 @@ void loop()
     char c = Serial.read();
     if (c == '\n' || c == '\r')
     {
-      handleCommand(serialLine);
+      handleCommand(serialLine, FROM_SERIAL);
       serialLine = "";
     }
     else if (serialLine.length() < 300) serialLine += c;

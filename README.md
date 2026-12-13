@@ -129,19 +129,21 @@ Eine Zeile pro Kommando, Antwort beginnt mit `ok` oder `err`.
 | `frame <220 Hex-Zeichen>` | Rohbild, ein Byte Helligkeit pro LED in D-Reihenfolge, schaltet auf Malen |
 | `name <Name>` | BLE-Anzeigename, max. 20 Zeichen, leer = Standard `Schwammhirn-<ID>` |
 | `sync on` / `sync off` | Einstellungen von Badges in der Nähe übernehmen oder ignorieren |
-| `mirror on` / `mirror off` | Framebuffer etwa 10-mal pro Sekunde als `F<220 Hex>` per BLE-Notify streamen (Live-Bild der Web-Seite) |
+| `mirror on` / `mirror off` | Framebuffer etwa 10-mal pro Sekunde als `F<220 Hex>` streamen (Live-Bild der Web-Seite), auf dem Weg, auf dem das Kommando kam: BLE-Notify oder Serial (Serial ab Firmware 1.1.0) |
 | `peers` | Badges in Reichweite mit ID, Signalstärke, Nähe und Alter des letzten Pakets auflisten |
 | `status` | Zustand ausgeben: Modus, Tempo, Helligkeit, Schriftlayout, Text, Sync, Generation, ID, Badges in Reichweite, Name |
+| `version` | Firmware- und Protokollversion ausgeben, z. B. `version fw=1.1.0 proto=2`. Firmware vor 1.1.0 antwortet `err unknown: version` (Protokoll 1) |
 
 Modus, Tempo, Helligkeit, Text, Schriftlayout und Name bleiben über Neustarts erhalten.
 
 ### Web-Steuerung
 
 Unter https://schwammhirn.c3fl.de/ oder lokal mit `npm run dev` (siehe „Web-Entwicklung“).
-„Mit Badge verbinden“ drücken, dann Modi, Text, Regler und Umbenennen. Zeigt live das Bild des Badges, im Modus
+„Per Bluetooth verbinden“ oder „Per USB verbinden“ drücken, dann Modi, Text, Regler und Umbenennen.
+Zeigt live das Bild des Badges (über USB ab Firmware 1.1.0), im Modus
 „Malen“ lassen sich LEDs antippen. Ohne Verbindung läuft dieselbe Animation als Simulation
 1:1 auf der Platinenkontur, so lässt sich zum Beispiel Laufschrift vorab beurteilen.
-Web Bluetooth braucht HTTPS oder localhost, der Vite-Entwicklungsserver läuft auf localhost.
+Web Bluetooth und Web Serial (USB, nur Chrome/Edge am Computer) brauchen HTTPS oder localhost, der Vite-Entwicklungsserver läuft auf localhost.
 
 ### Programmieren lernen
 
