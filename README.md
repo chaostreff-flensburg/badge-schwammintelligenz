@@ -147,9 +147,11 @@ Web Bluetooth braucht HTTPS oder localhost, der Vite-Entwicklungsserver läuft a
 
 Unter https://schwammhirn.c3fl.de/code programmieren Kinder ab
 etwa 11 Jahren das Schwammhirn in Python. Beim ersten Besuch fragt die Seite nach Name und
-Avatar. Dann geht es durch 15 Level in 5 Welten (LED an, Variablen, `sleep`, Schleifen, Listen,
+Avatar. Dann geht es durch 19 Level in 6 Welten (LED an, Variablen, `sleep`, Schleifen, Listen,
 Zufall, Taster, Funktionen, Pythagoras, Hirnareale, Laufschrift mit dem eigenen Namen) und ein
-freies Labor. Jedes Level hat ein neues Konzept mit Beispiel, oft eine Mathe-Ecke, eine
+freies Labor. Welt 6 „Großprojekte“ hat vier mehrteilige Aufgaben: Würfel-Statistik als
+Balkendiagramm, Bubblesort zum Zuschauen, Morse-Geheimcode mit Wörterbüchern und als Finale ein
+Neuronennetz mit Erregungswellen. Jedes Level hat ein neues Konzept mit Beispiel, oft eine Mathe-Ecke, eine
 Challenge mit Profi-Aufgabe, aufklappbare Hinweise und eine Lösung, die erst nach zwei Minuten
 erscheint. Level 1 beginnt mit einer Aufwärmübung: das Beispiel abtippen.
 

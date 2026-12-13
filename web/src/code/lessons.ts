@@ -1,6 +1,7 @@
 import { icon } from '../shared/dom';
 import type { IconClass } from '../shared/dom';
 import { LED_AREA, LED_XY } from '../shared/ledMap';
+import { PATH } from './python';
 
 /** Snapshot of a program run that lesson checks look at. */
 export interface CheckContext {
@@ -80,6 +81,7 @@ export const CHAPTERS: readonly string[] = [
   'Listen',
   'Zufall & Entscheidungen',
   'Profi-Werkzeuge',
+  'Großprojekte',
   'Labor',
 ];
 
@@ -190,6 +192,147 @@ function isGrowingCircle(history: readonly Uint8Array[]): boolean {
     return sum + Math.hypot(x - 128, y - 128);
   }, 0);
   return totalDistance / lit.length < 60;
+}
+
+/** Column 0 to 10 of the dice chart, one per sum from 2 to 12. */
+function chartColumn(ledIndex: number): number {
+  return Math.floor(((LED_XY[ledIndex]?.[0] ?? 0) * 11) / 256);
+}
+
+function litShare(frame: Uint8Array, columns: readonly number[]): number {
+  const leds = LED_INDICES.filter((index) => columns.includes(chartColumn(index)));
+  return leds.filter((index) => (frame[index] ?? 0) > 0).length / Math.max(1, leds.length);
+}
+
+/** True for a bar chart of two dice: tall bars in the middle, short ones at the edges. */
+function isDiceChart(frame: Uint8Array): boolean {
+  const count = countLit(frame);
+  return (
+    count >= 10 && count < 100 && litShare(frame, [4, 5, 6]) >= litShare(frame, [0, 1, 9, 10]) + 0.3
+  );
+}
+
+function countLines(text: string, pattern: RegExp): number {
+  return text.split('\n').filter((line) => pattern.test(line)).length;
+}
+
+function isSortedAlongPath(frame: Uint8Array): boolean {
+  const values = PATH.map((ledIndex) => frame[ledIndex] ?? 0);
+  const rising = values.every((value, index) => index === 0 || value >= (values[index - 1] ?? 0));
+  const falling = values.every((value, index) => index === 0 || value <= (values[index - 1] ?? 0));
+  return rising || falling;
+}
+
+function countDistinct(frame: Uint8Array): number {
+  return new Set(frame).size;
+}
+
+/** True if a run starts with shuffled brightnesses and ends sorted along {@link PATH}. */
+function isSortShow(history: readonly Uint8Array[], frame: Uint8Array): boolean {
+  const shuffled = history.some(
+    (snapshot) => countDistinct(snapshot) >= 20 && !isSortedAlongPath(snapshot),
+  );
+  return shuffled && countDistinct(frame) >= 20 && isSortedAlongPath(frame);
+}
+
+const MORSE: Readonly<Record<string, string>> = {
+  A: '.-',
+  B: '-...',
+  C: '-.-.',
+  D: '-..',
+  E: '.',
+  F: '..-.',
+  G: '--.',
+  H: '....',
+  I: '..',
+  J: '.---',
+  K: '-.-',
+  L: '.-..',
+  M: '--',
+  N: '-.',
+  O: '---',
+  P: '.--.',
+  Q: '--.-',
+  R: '.-.',
+  S: '...',
+  T: '-',
+  U: '..-',
+  V: '...-',
+  W: '.--',
+  X: '-..-',
+  Y: '-.--',
+  Z: '--..',
+  '0': '-----',
+  '1': '.----',
+  '2': '..---',
+  '3': '...--',
+  '4': '....-',
+  '5': '.....',
+  '6': '-....',
+  '7': '--...',
+  '8': '---..',
+  '9': '----.',
+};
+
+const FROM_MORSE: ReadonlyMap<string, string> = new Map(
+  Object.entries(MORSE).map(([letter, code]) => [code, letter]),
+);
+
+function decodeMorse(code: string): string {
+  return code
+    .trim()
+    .split(/\s+/)
+    .map((part) => (part === '/' ? ' ' : (FROM_MORSE.get(part) ?? '')))
+    .join('')
+    .replaceAll(/\s+/g, ' ')
+    .trim();
+}
+
+/** True if the prints hold a line of Morse code and, in another line, the same text decoded. */
+function printsMorseRoundTrip(prints: string): boolean {
+  const lines = prints.split('\n').map((line) => line.trim());
+  return lines.some((line) => {
+    if (!/^[./\s-]+$/.test(line) || line.replaceAll(/[^.-]/g, '').length < 2) return false;
+    const decoded = decodeMorse(line);
+    return (
+      decoded !== '' &&
+      lines.some((other) => other.toUpperCase().replaceAll(/\s+/g, ' ').includes(decoded))
+    );
+  });
+}
+
+/** Drops snapshots equal to the one before, so every entry is a new picture. */
+function withoutRepeats(history: readonly Uint8Array[]): Uint8Array[] {
+  return history.filter((snapshot, index) => {
+    const previous = history[index - 1];
+    return previous === undefined || snapshot.some((value, led) => value !== previous[led]);
+  });
+}
+
+/**
+ * True if a few lit LEDs grow step by step to a big wave. A wave that jumps across the board in
+ * one step, for example because the new round overwrote `zustand` while reading it, does not count.
+ */
+function hasSpreadingWave(history: readonly Uint8Array[]): boolean {
+  const counts = withoutRepeats(history).map((snapshot) => countLit(snapshot));
+  return counts.some((count, index) => {
+    if (count === 0 || count > 12) return false;
+    let current = count;
+    for (const later of counts.slice(index + 1, index + 11)) {
+      if (later < current || later - current > 12) return false;
+      if (later >= 20) return true;
+      current = later;
+    }
+    return false;
+  });
+}
+
+function countBright(frame: Uint8Array): number {
+  return frame.reduce((count, value) => count + (value >= 200 ? 1 : 0), 0);
+}
+
+function hasDimLeds(history: readonly Uint8Array[]): boolean {
+  return history.some((snapshot) => snapshot.some((value) => value > 0 && value < 200));
 }
 
 export const LESSONS: readonly Lesson[] = [
@@ -874,8 +1017,542 @@ scroll(name)`,
       new Set(run.history.map((snapshot) => snapshot.join())).size >= 15,
   },
   {
-    id: 'labor',
+    id: 'statistik',
     chapter: 5,
+    icon: 'i-mingcute-chart-bar-line',
+    title: 'Großprojekt: Würfel-Statistik',
+    info: `<p>Willkommen bei den <b>Großprojekten</b>! Ab jetzt baust du ganze Programme aus mehreren Teilen.
+      Nimm dir Zeit, teste jeden Teil einzeln mit <code>print</code> und mach erst dann weiter.</p>
+      <p>Neue Werkzeuge für Listen und Texte:</p>
+      <ul><li><code>[0] * 13</code> ist eine Liste mit 13 Nullen, perfekt zum Zählen.</li>
+      <li><code>max(liste)</code> ist der größte Eintrag, <code>liste.index(wert)</code> sagt, an welcher Stelle er steht.</li>
+      <li><code>"#" * 5</code> wiederholt einen Text: <code>#####</code>.</li>
+      <li><code>17 // 5</code> teilt ohne Rest und ergibt <b>3</b>.</li></ul>`,
+    math: `Warum kommt die <b>7</b> mit zwei Würfeln am häufigsten? Es gibt 6 · 6 = 36 Möglichkeiten, wie die Würfel fallen.
+      Eine 7 geht auf <b>6</b> Arten (1+6, 2+5, 3+4, 4+3, 5+2, 6+1), eine 2 nur auf <b>eine</b> (1+1).
+      Bei 1000 Würfen erwartest du also ungefähr 1000 · 6/36 ≈ <b>167</b> Siebenen, aber nur 1000 / 36 ≈ <b>28</b> Zweien.`,
+    example: `from schwamm import *
+
+striche = "#" * 5
+print(striche)
+zaehler = [0] * 4
+zaehler[2] = zaehler[2] + 1
+zaehler[2] = zaehler[2] + 1
+print(zaehler)
+print("Größter Wert:", max(zaehler), "an Stelle", zaehler.index(max(zaehler)))
+print("17 // 5 =", 17 // 5)`,
+    challenge: `Wirf <b>1000-mal zwei Würfel</b> und zeig, wie oft jede Summe kam: als Tabelle in der Ausgabe
+      und als <b>Balkendiagramm auf dem Gehirn</b>. Das Programm hat vier Teile:
+      <ol><li><b>Würfeln:</b> Wirf in einer Schleife 1000-mal zwei Würfel und zähle jede Summe (2 bis 12) in <code>zaehler</code>.
+        Die Summe ist gleich die Stelle in der Liste.</li>
+      <li><b>Tabelle:</b> Gib für jede Summe von 2 bis 12 eine Zeile aus: Summe, ein <code>#</code> pro 10 Würfe und die Anzahl,
+        zum Beispiel <code>7 ################ 167</code>.</li>
+      <li><b>Sieger:</b> Finde mit <code>max</code> und <code>index</code> die häufigste Summe und gib sie aus.</li>
+      <li><b>Balken:</b> Teile das Gehirn von links nach rechts in 11 Spalten, eine pro Summe:
+        <code>summe = x * 11 // 256 + 2</code>. Eine LED leuchtet, wenn sie tief genug liegt, also im Balken ihrer Spalte.
+        Der höchste Balken geht über das ganze Gehirn (von y = 255 bis 0).</li></ol>`,
+    goal: 'In der Ausgabe soll eine Tabelle mit 11 Zeilen stehen und das Gehirn soll ein Balkendiagramm zeigen: in der Mitte hohe Balken, außen niedrige.',
+    bonus: `Lass das Diagramm <b>live wachsen</b>: Pack Teil 4 in eine Funktion <code>balken()</code> und ruf sie nach jedem 50. Wurf auf
+      (Tipp: <code>if i % 50 == 0:</code>). Profi: Probier es mit <b>drei</b> Würfeln, das sind 16 Summen von 3 bis 18.`,
+    starter: `${IMPORTS}import random
+
+WUERFE = 1000
+zaehler = [0] * 13
+
+# Teil 1: 1000-mal zwei Würfel werfen und jede Summe zählen
+
+
+# Teil 2: Tabelle ausgeben, eine Zeile pro Summe von 2 bis 12
+
+
+# Teil 3: Die häufigste Summe finden und ausgeben
+
+
+# Teil 4: Balkendiagramm auf dem Gehirn
+for nr in range(LEDS):
+    x, y = pos(nr)
+    # Zu welcher Summe gehört die Spalte? Liegt die LED im Balken?
+    pass
+`,
+    hints: [
+      `<b>Teil 1:</b> <code>for i in range(WUERFE):</code>, darin
+        <code>summe = random.randint(1, 6) + random.randint(1, 6)</code> und
+        <code>zaehler[summe] = zaehler[summe] + 1</code>. Die Plätze 0 und 1 bleiben leer, diese Summen gibt es mit zwei Würfeln nie.`,
+      `<b>Teil 2:</b> <code>for summe in range(2, 13):</code>, darin
+        <code>print(summe, "#" * (zaehler[summe] // 10), zaehler[summe])</code>.`,
+      `<b>Teil 3:</b> <code>meiste = max(zaehler)</code>, dann ist <code>zaehler.index(meiste)</code> die Summe, die am häufigsten kam.
+        Teil 4 braucht <code>meiste</code> auch!`,
+      `<b>Teil 4:</b> <code>anteil = zaehler[summe] / meiste</code> liegt zwischen 0 und 1. Der Balken wächst von unten (y = 255) nach oben,
+        also leuchtet die LED, wenn <code>y &gt; 255 - anteil * 255</code> ist.`,
+    ],
+    solution: `${IMPORTS}import random
+
+WUERFE = 1000
+zaehler = [0] * 13
+
+# Teil 1: 1000-mal zwei Würfel werfen und jede Summe zählen
+for i in range(WUERFE):
+    summe = random.randint(1, 6) + random.randint(1, 6)
+    zaehler[summe] = zaehler[summe] + 1
+
+# Teil 2: Tabelle ausgeben, eine Zeile pro Summe von 2 bis 12
+for summe in range(2, 13):
+    print(summe, "#" * (zaehler[summe] // 10), zaehler[summe])
+
+# Teil 3: Die häufigste Summe finden und ausgeben
+meiste = max(zaehler)
+print("Am häufigsten:", zaehler.index(meiste), "mit", meiste, "Würfen")
+
+# Teil 4: Balkendiagramm auf dem Gehirn
+for nr in range(LEDS):
+    x, y = pos(nr)
+    summe = x * 11 // 256 + 2
+    anteil = zaehler[summe] / meiste
+    if y > 255 - anteil * 255:
+        led(nr)`,
+    check: (run) =>
+      uses(run, /random/) && countLines(run.prints, /\d/) >= 11 && isDiceChart(run.frame),
+  },
+  {
+    id: 'sortieren',
+    chapter: 5,
+    icon: 'i-mingcute-sort-ascending-line',
+    title: 'Großprojekt: Sortier-Maschine',
+    info: `<p>Computer sortieren ständig: Highscores, Suchergebnisse, Playlists. Hier baust du einen echten
+      Sortier-Algorithmus selbst, den <b>Bubblesort</b>:</p>
+      <ul><li>Geh die Liste von vorne nach hinten durch und vergleiche immer zwei <b>Nachbarn</b>.</li>
+      <li>Steht der größere vorne, <b>tausch</b> die beiden.</li>
+      <li>Nach einem Durchgang ist der größte Wert ganz hinten angekommen, wie eine Blase, die aufsteigt.</li>
+      <li>Wiederhole Durchgänge, bis in einem Durchgang <b>nichts mehr getauscht</b> wurde. Dann ist alles sortiert.</li></ul>
+      <p>Tauschen geht in Python in einer Zeile: <code>a, b = b, a</code>.
+      Python kann zwar schon <code>sorted()</code>, aber hier ist das verboten: Du bist die Maschine!</p>`,
+    math: `Wie viel Arbeit ist das? Im schlimmsten Fall vergleicht Bubblesort bei n Werten
+      n · (n − 1) / 2 Paare. Bei 110 LEDs sind das 110 · 109 / 2 = <b>5995</b> Vergleiche.
+      Doppelt so viele Werte bedeuten ungefähr <b>viermal</b> so viel Arbeit. Profi-Verfahren wie Mergesort
+      schaffen 110 Werte mit nur etwa 110 · 7 ≈ <b>770</b> Vergleichen.`,
+    example: `zahlen = [5, 2, 8, 1, 9, 3]
+
+# Tauschen in einer Zeile:
+zahlen[0], zahlen[1] = zahlen[1], zahlen[0]
+print(zahlen)
+
+# Ein Durchgang: Nachbarn vergleichen, wenn nötig tauschen
+for i in range(len(zahlen) - 1):
+    if zahlen[i] > zahlen[i + 1]:
+        zahlen[i], zahlen[i + 1] = zahlen[i + 1], zahlen[i]
+    print(zahlen)
+print("Die 9 ist nach hinten geblubbert!")`,
+    challenge: `Baue eine <b>Sortier-Maschine</b>: Alle 110 LEDs bekommen eine zufällige Helligkeit, dann sortiert dein
+      Programm sie, bis das Gehirn entlang <code>PATH</code> von dunkel nach hell leuchtet. Und man kann dabei zuschauen!
+      <ol><li><b>Mischen:</b> Füll die Liste <code>werte</code> mit 110 zufälligen Helligkeiten von 0 bis 255.
+        Die Funktion <code>zeigen()</code> ist schon fertig.</li>
+      <li><b>Sortieren:</b> Bau Bubblesort mit <code>while</code>, <code>for</code> und einer Variable
+        <code>getauscht</code>, die sich merkt, ob im Durchgang etwas getauscht wurde.</li>
+      <li><b>Zuschauen:</b> Ruf nach jedem Durchgang <code>zeigen()</code> auf und warte kurz (<code>sleep(0.03)</code>).</li>
+      <li><b>Messen:</b> Zähle in <code>vergleiche</code> und <code>tausche</code> mit und gib beide am Ende aus.
+        Wie nah bist du an 5995?</li></ol>
+      <code>sort()</code> und <code>sorted()</code> sind verboten!`,
+    goal: 'Am Ende sollen die LEDs entlang PATH von dunkel nach hell sortiert sein, ohne sort() oder sorted().',
+    bonus: `<b>Turbo:</b> Nach jedem Durchgang ist ein Wert mehr ganz hinten richtig. Zähl die Durchgänge in <code>runden</code>
+      und vergleiche nur noch bis <code>LEDS - 1 - runden</code>. Wie viele Vergleiche sparst du?
+      Profi: Bau einen zweiten Algorithmus, den <b>Selectionsort</b>: Such jedes Mal den kleinsten Wert im unsortierten Rest
+      und tausch ihn nach vorne.`,
+    starter: `${IMPORTS}import random
+
+# Teil 1: 110 zufällige Helligkeiten von 0 bis 255
+werte = []
+
+
+def zeigen():
+    for i in range(len(werte)):
+        led(PATH[i], werte[i])
+
+zeigen()
+sleep(1)
+
+vergleiche = 0
+tausche = 0
+
+# Teil 2 und 3: Bubblesort! Durchgänge wiederholen, bis nichts mehr getauscht wird.
+# Nach jedem Durchgang zeigen() und kurz warten.
+
+
+# Teil 4: Ausgeben, wie viele Vergleiche und Tausche es waren
+`,
+    hints: [
+      `<b>Teil 1:</b> <code>for i in range(LEDS):</code>, darin <code>werte.append(random.randint(0, 255))</code>.`,
+      `<b>Teil 2, das Gerüst:</b><br><code>getauscht = True</code><br><code>while getauscht:</code><br>
+        <code>&nbsp;&nbsp;&nbsp;&nbsp;getauscht = False</code><br>
+        <code>&nbsp;&nbsp;&nbsp;&nbsp;for i in range(LEDS - 1):</code><br>
+        Warum <code>LEDS - 1</code>? Die letzte LED hat keinen rechten Nachbarn mehr.`,
+      `<b>In der for-Schleife:</b> <code>vergleiche</code> um 1 erhöhen. Dann
+        <code>if werte[i] &gt; werte[i + 1]:</code>, darin tauschen mit
+        <code>werte[i], werte[i + 1] = werte[i + 1], werte[i]</code>, <code>tausche</code> um 1 erhöhen und
+        <code>getauscht = True</code> setzen.`,
+      `<b>Teil 3 und 4:</b> <code>zeigen()</code> und <code>sleep(0.03)</code> stehen nach der for-Schleife,
+        aber noch in der while-Schleife (4 Leerzeichen eingerückt). Die beiden <code>print</code> stehen ganz am Ende, ohne Einrückung.`,
+    ],
+    solution: `${IMPORTS}import random
+
+# Teil 1: 110 zufällige Helligkeiten von 0 bis 255
+werte = []
+for i in range(LEDS):
+    werte.append(random.randint(0, 255))
+
+def zeigen():
+    for i in range(len(werte)):
+        led(PATH[i], werte[i])
+
+zeigen()
+sleep(1)
+
+vergleiche = 0
+tausche = 0
+
+# Teil 2 und 3: Bubblesort mit Zuschauen
+getauscht = True
+while getauscht:
+    getauscht = False
+    for i in range(LEDS - 1):
+        vergleiche = vergleiche + 1
+        if werte[i] > werte[i + 1]:
+            werte[i], werte[i + 1] = werte[i + 1], werte[i]
+            tausche = tausche + 1
+            getauscht = True
+    zeigen()
+    sleep(0.03)
+
+# Teil 4: Messen
+print("Vergleiche:", vergleiche)
+print("Tausche:", tausche)`,
+    check: (run) =>
+      uses(run, /random/) &&
+      !uses(run, /\bsort(ed)?\s*\(/) &&
+      uses(run, /\bwhile\b/) &&
+      isSortShow(run.history, run.frame),
+  },
+  {
+    id: 'morse',
+    chapter: 5,
+    icon: 'i-mingcute-safe-lock-line',
+    title: 'Großprojekt: Geheimcode Morse',
+    info: `<p>Ein <b>Wörterbuch</b> (englisch <i>dictionary</i>) ordnet jedem <b>Schlüssel</b> einen <b>Wert</b> zu,
+      wie ein echtes Wörterbuch einem Wort seine Übersetzung:</p>
+      <pre class="py">tiere = {"Katze": "miau", "Hund": "wuff"}</pre>
+      <ul><li><code>tiere["Katze"]</code> schlägt nach und ergibt <code>"miau"</code>.</li>
+      <li><code>tiere["Kuh"] = "muh"</code> trägt etwas Neues ein.</li>
+      <li><code>"Hund" in tiere</code> ist <code>True</code>, wenn es den Schlüssel gibt.</li>
+      <li><code>for tier in tiere:</code> geht alle Schlüssel durch.</li></ul>
+      <p>Und für Texte: <code>for b in "HALLO":</code> geht Buchstabe für Buchstabe durch,
+      <code>"A B".split(" ")</code> zerlegt einen Text in die Liste <code>["A", "B"]</code> und
+      <code>" ".join(liste)</code> klebt eine Liste wieder zu einem Text zusammen.
+      Mit <code>return</code> gibt eine Funktion ihr Ergebnis zurück.</p>`,
+    math: `Beim Morsen hat alles eine feste Länge, gemessen in <b>Dits</b>: Punkt 1, Strich 3, Pause im Buchstaben 1,
+      Pause zwischen Buchstaben 3, Pause zwischen Wörtern 7. Häufige Buchstaben haben kurze Codes:
+      <b>E</b> ist nur <code>.</code> und <b>T</b> nur <code>-</code>. Dieselbe Idee steckt in Programmen, die Dateien zippen.`,
+    example: `tiere = {"Katze": "miau", "Hund": "wuff"}
+print(tiere["Katze"])
+tiere["Kuh"] = "muh"
+for tier in tiere:
+    print(tier, "macht", tiere[tier])
+print("Hund" in tiere)
+
+for buchstabe in "HI":
+    print(buchstabe)
+print("A B C".split(" "))
+print("-".join(["X", "Y", "Z"]))`,
+    challenge: `Baue eine <b>Geheimcode-Maschine</b>, die deinen Namen in Morsecode übersetzt, wieder zurück übersetzt
+      und ihn mit dem ganzen Gehirn <b>funkt</b>. Das Wörterbuch <code>MORSE</code> steht schon im Editor.
+      Schreib die drei Funktionen:
+      <ol><li><code>verschluesseln(text)</code>: Schlag jeden Buchstaben in <code>MORSE</code> nach.
+        Zwischen zwei Buchstaben kommt ein Leerzeichen, für ein Leerzeichen im Text ein <code>/</code>.
+        Aus <code>"SOS"</code> wird <code>"... --- ..."</code>. Zeichen, die nicht im Wörterbuch stehen, lässt du weg.</li>
+      <li><code>entschluesseln(code)</code>: Bau ein <b>Rückwärts-Wörterbuch</b> von Code zu Buchstabe,
+        zerleg den Code mit <code>split</code> und übersetze jeden Teil zurück.</li>
+      <li><code>funken(code)</code>: Punkt heißt das ganze Gehirn eine Dit-Länge an, Strich drei Dits.
+        Nach jedem Zeichen eine Dit-Länge aus, bei Leerzeichen und <code>/</code> zwei Dits extra Pause.</li></ol>
+      Die letzten Zeilen rufen alles auf und geben Code und Klartext aus.`,
+    goal: 'In der Ausgabe soll der Morsecode und darunter wieder der Klartext stehen, und das Gehirn soll den Code blinken.',
+    bonus: `<b>Doppelt geheim:</b> Verschlüssle den Text vorher mit der <b>Caesar-Verschiebung</b>: Jeder Buchstabe rückt 3 Plätze
+      im Alphabet weiter (A wird D, Z wird C). <code>ord("A")</code> ist 65, <code>chr(68)</code> ist <code>"D"</code>.
+      Tipp: <code>chr((ord(b) - 65 + 3) % 26 + 65)</code>.`,
+    starter: `${IMPORTS}
+MORSE = {
+    "A": ".-", "B": "-...", "C": "-.-.", "D": "-..", "E": ".", "F": "..-.",
+    "G": "--.", "H": "....", "I": "..", "J": ".---", "K": "-.-", "L": ".-..",
+    "M": "--", "N": "-.", "O": "---", "P": ".--.", "Q": "--.-", "R": ".-.",
+    "S": "...", "T": "-", "U": "..-", "V": "...-", "W": ".--", "X": "-..-",
+    "Y": "-.--", "Z": "--..", "0": "-----", "1": ".----", "2": "..---",
+    "3": "...--", "4": "....-", "5": ".....", "6": "-....", "7": "--...",
+    "8": "---..", "9": "----.",
+}
+DIT = 0.1
+
+def verschluesseln(text):
+    # Jeden Buchstaben nachschlagen, mit Leerzeichen zusammenkleben
+    pass
+
+def entschluesseln(code):
+    # Rückwärts-Wörterbuch bauen, dann jeden Teil des Codes nachschlagen
+    pass
+
+def funken(code):
+    # Punkt kurz an, Strich lang an, dazwischen aus
+    pass
+
+geheim = verschluesseln("{{NAME}}")
+print(geheim)
+print(entschluesseln(geheim))
+funken(geheim)
+`,
+    hints: [
+      `<b>verschluesseln:</b> Sammle die Codes in einer Liste <code>zeichen = []</code>.
+        In <code>for buchstabe in text:</code> prüfst du <code>if buchstabe == " ":</code> (dann <code>"/"</code> anhängen) und
+        <code>elif buchstabe in MORSE:</code> (dann <code>MORSE[buchstabe]</code> anhängen).
+        Am Ende <code>return " ".join(zeichen)</code>.`,
+      `<b>entschluesseln, Rückwärts-Wörterbuch:</b><br><code>zurueck = {}</code><br><code>for buchstabe in MORSE:</code><br>
+        <code>&nbsp;&nbsp;&nbsp;&nbsp;zurueck[MORSE[buchstabe]] = buchstabe</code><br>
+        Jetzt ist <code>zurueck["..."]</code> gleich <code>"S"</code>.`,
+      `<b>entschluesseln, Übersetzen:</b> <code>text = ""</code>, dann <code>for teil in code.split(" "):</code>.
+        Ist <code>teil == "/"</code>, kommt ein Leerzeichen dazu: <code>text = text + " "</code>.
+        Sonst <code>text = text + zurueck[teil]</code>. Am Ende <code>return text</code>.`,
+      `<b>funken:</b> <code>for zeichen in code:</code>, dann <code>if zeichen == ".":</code> mit
+        <code>fill(255)</code>, <code>sleep(DIT)</code>, <code>clear()</code>, <code>sleep(DIT)</code>.
+        Beim Strich genauso, nur <code>sleep(3 * DIT)</code>. Bei <code>" "</code> oder <code>"/"</code> nur <code>sleep(2 * DIT)</code>.`,
+    ],
+    solution: `${IMPORTS}
+MORSE = {
+    "A": ".-", "B": "-...", "C": "-.-.", "D": "-..", "E": ".", "F": "..-.",
+    "G": "--.", "H": "....", "I": "..", "J": ".---", "K": "-.-", "L": ".-..",
+    "M": "--", "N": "-.", "O": "---", "P": ".--.", "Q": "--.-", "R": ".-.",
+    "S": "...", "T": "-", "U": "..-", "V": "...-", "W": ".--", "X": "-..-",
+    "Y": "-.--", "Z": "--..", "0": "-----", "1": ".----", "2": "..---",
+    "3": "...--", "4": "....-", "5": ".....", "6": "-....", "7": "--...",
+    "8": "---..", "9": "----.",
+}
+DIT = 0.1
+
+def verschluesseln(text):
+    zeichen = []
+    for buchstabe in text:
+        if buchstabe == " ":
+            zeichen.append("/")
+        elif buchstabe in MORSE:
+            zeichen.append(MORSE[buchstabe])
+    return " ".join(zeichen)
+
+def entschluesseln(code):
+    zurueck = {}
+    for buchstabe in MORSE:
+        zurueck[MORSE[buchstabe]] = buchstabe
+    text = ""
+    for teil in code.split(" "):
+        if teil == "/":
+            text = text + " "
+        elif teil in zurueck:
+            text = text + zurueck[teil]
+    return text
+
+def funken(code):
+    for zeichen in code:
+        if zeichen == ".":
+            fill(255)
+            sleep(DIT)
+            clear()
+            sleep(DIT)
+        elif zeichen == "-":
+            fill(255)
+            sleep(3 * DIT)
+            clear()
+            sleep(DIT)
+        else:
+            sleep(2 * DIT)
+
+geheim = verschluesseln("{{NAME}}")
+print(geheim)
+print(entschluesseln(geheim))
+funken(geheim)`,
+    check: (run) =>
+      uses(run, /\bdef\b/) &&
+      printsMorseRoundTrip(run.prints) &&
+      countBrightnessFlips(run.history) >= 6,
+  },
+  {
+    id: 'netz',
+    chapter: 5,
+    icon: 'i-mingcute-trophy-line',
+    title: 'Finale: Das lebende Neuronennetz',
+    info: `<p>Das Endspiel! Du baust ein <b>Netz aus 110 Neuronen</b>, in dem echte Erregungswellen laufen, wie in einem Gehirn.
+      Jedes Neuron hat einen <b>Zustand</b>, eine Zahl:</p>
+      <ul><li><b>0</b>: ruhig, bereit zum Feuern</li>
+      <li><b>1</b>: feuert gerade</li>
+      <li><b>2, 3, 4</b>: erholt sich (Fachwort: <b>Refraktärzeit</b>). In dieser Zeit kann es nicht feuern.</li></ul>
+      <p>Die Regeln für die nächste Runde: Ein feuerndes oder sich erholendes Neuron geht eine Stufe weiter, nach der
+      letzten Stufe ist es wieder ruhig. Ein ruhiges Neuron <b>feuert</b>, wenn mindestens ein <b>Nachbar</b> gerade feuert.</p>
+      <p>Neu: <b>Listen in Listen</b>. <code>nachbarn[5]</code> ist selbst eine Liste, die Nachbarn von LED 5.
+      Und <code>random.random()</code> ist eine Zufallskommazahl zwischen 0 und 1.</p>
+      <p><b>Wichtig:</b> Rechne die neue Runde in einer <b>neuen Liste</b> aus. Würdest du <code>zustand</code> direkt ändern,
+      würden manche Neuronen schon auf Nachbarn aus der nächsten Runde reagieren, und die Welle wäre sofort überall.</p>`,
+    math: `So ein Netz aus Zellen mit einfachen Regeln heißt <b>zellulärer Automat</b>. Für die Nachbarn rechnest du
+      110 · 110 = <b>12 100</b> Abstände mit Pythagoras aus, aber nur einmal am Anfang. Die Erholungszeit ist lebenswichtig:
+      Ohne sie können Wellen im Kreis laufen und hören nie mehr auf. Im Herzen heißt so etwas <b>Kammerflimmern</b>.`,
+    example: `${IMPORTS}import random
+import math
+
+# Listen in Listen
+nachbarn = [[1, 2], [0], [0]]
+print("Nachbarn von 0:", nachbarn[0])
+for andere in nachbarn[0]:
+    print(andere, "ist ein Nachbar von 0")
+
+# Welche LEDs liegen näher als 30 an LED 60?
+x1, y1 = pos(60)
+for nr in range(LEDS):
+    x2, y2 = pos(nr)
+    if math.sqrt((x2 - x1) ** 2 + (y2 - y1) ** 2) < 30:
+        led(nr, 60)
+led(60)
+print("Zufallskommazahl:", random.random())`,
+    challenge: `Erwecke das Gehirn zum Leben! Die Hauptschleife unten ist fertig: Der Taster (oder ab und zu der Zufall)
+      lässt ein ruhiges Neuron feuern. Du baust das Netz in drei Teilen:
+      <ol><li><b>Verdrahten:</b> Bau die Liste <code>nachbarn</code>. Für jede LED kommt eine Liste aller <b>anderen</b> LEDs hinein,
+        die näher als <code>REICHWEITE</code> liegen. Gib danach aus, wie viele Nachbarn eine LED <b>im Schnitt</b> hat
+        (es sind etwas mehr als 5).</li>
+      <li><b>Die Regeln:</b> Ergänze <code>schritt()</code>, sodass jede LED nach den Regeln oben ihren neuen Zustand <code>z</code> bekommt.</li>
+      <li><b>Anzeigen:</b> Schreib <code>zeigen()</code>: Jede LED leuchtet so hell, wie die Liste <code>HELL</code> für ihren Zustand sagt.
+        Dann ziehen die Wellen einen Schweif hinter sich her.</li></ol>
+      Drück <b>${icon('i-mingcute-play-line')} Start</b> und dann den Taster: Von jedem Reiz läuft eine Welle über das ganze Gehirn.`,
+    goal: 'Wellen sollen sich von einzelnen Neuronen aus über das Gehirn ausbreiten, mit dunklem Schweif, und danach wieder abklingen.',
+    bonus: `<b>Experimente:</b> Was passiert mit <code>ERHOLUNG = 2</code> und vielen Reizen (<code>random.random() &lt; 0.2</code>)?
+      Laufen Wellen im Kreis? Profi: Ein Neuron soll erst feuern, wenn mindestens <b>zwei</b> Nachbarn feuern,
+      und ein Tasterdruck reizt dafür ein Neuron <b>mitsamt</b> seinen Nachbarn. Und wenn du magst: Zähl, wie viele Neuronen
+      pro Runde feuern, und gib die größte Welle aus.`,
+    selftest: { presses: true },
+    starter: `${IMPORTS}import random
+import math
+
+REICHWEITE = 30              # so weit reicht ein Neuron
+ERHOLUNG = 4                 # letzte Stufe der Erholung
+HELL = [0, 255, 70, 25, 8]   # Helligkeit für Zustand 0, 1, 2, 3, 4
+
+# Teil 1: Für jede LED die Liste ihrer Nachbarn bauen
+nachbarn = []
+
+
+# Wie viele Nachbarn hat eine LED im Schnitt?
+
+
+zustand = [0] * LEDS
+
+# Teil 2: Eine Runde nach den Regeln berechnen
+def schritt():
+    neu = []
+    for nr in range(LEDS):
+        z = zustand[nr]
+        # z für die nächste Runde ausrechnen:
+
+        neu.append(z)
+    return neu
+
+# Teil 3: Jede LED so hell wie ihr Zustand
+def zeigen():
+    pass
+
+# Hauptschleife: Der Taster oder der Zufall reizt ein ruhiges Neuron
+impulse = 0
+while True:
+    if button() or random.random() < 0.02:
+        nr = random.randint(0, LEDS - 1)
+        if zustand[nr] == 0:
+            zustand[nr] = 1
+            impulse = impulse + 1
+            print("Impuls", impulse, "bei Neuron", nr)
+    zustand = schritt()
+    zeigen()
+    sleep(0.08)
+`,
+    hints: [
+      `<b>Teil 1:</b> Zwei Schleifen ineinander. Außen <code>for nr in range(LEDS):</code> mit <code>x1, y1 = pos(nr)</code> und
+        <code>liste = []</code>. Innen <code>for andere in range(LEDS):</code> mit <code>x2, y2 = pos(andere)</code> und dem Abstand
+        wie im Level Pythagoras. Ist <code>andere != nr and abstand &lt; REICHWEITE</code>, kommt <code>andere</code> in die
+        <code>liste</code>. Nach der inneren Schleife: <code>nachbarn.append(liste)</code>.`,
+      `<b>Durchschnitt:</b> Zähl mit <code>for liste in nachbarn:</code> alle <code>len(liste)</code> zusammen und teile durch <code>LEDS</code>.`,
+      `<b>Teil 2, feuernd oder erholend:</b><br><code>if z &gt; 0:</code><br><code>&nbsp;&nbsp;&nbsp;&nbsp;z = z + 1</code><br>
+        <code>&nbsp;&nbsp;&nbsp;&nbsp;if z &gt; ERHOLUNG:</code><br><code>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;z = 0</code>`,
+      `<b>Teil 2, ruhig:</b> <code>else:</code>, darin <code>for andere in nachbarn[nr]:</code> und
+        <code>if zustand[andere] == 1:</code> dann <code>z = 1</code>. Achtung: Hier liest du <code>zustand</code> und schreibst nur <code>z</code>!
+        <b>Teil 3:</b> <code>for nr in range(LEDS):</code> und <code>led(nr, HELL[zustand[nr]])</code>.`,
+    ],
+    solution: `${IMPORTS}import random
+import math
+
+REICHWEITE = 30              # so weit reicht ein Neuron
+ERHOLUNG = 4                 # letzte Stufe der Erholung
+HELL = [0, 255, 70, 25, 8]   # Helligkeit für Zustand 0, 1, 2, 3, 4
+
+# Teil 1: Für jede LED die Liste ihrer Nachbarn bauen
+nachbarn = []
+for nr in range(LEDS):
+    x1, y1 = pos(nr)
+    liste = []
+    for andere in range(LEDS):
+        x2, y2 = pos(andere)
+        abstand = math.sqrt((x2 - x1) ** 2 + (y2 - y1) ** 2)
+        if andere != nr and abstand < REICHWEITE:
+            liste.append(andere)
+    nachbarn.append(liste)
+
+# Wie viele Nachbarn hat eine LED im Schnitt?
+summe = 0
+for liste in nachbarn:
+    summe = summe + len(liste)
+print("Nachbarn im Schnitt:", summe / LEDS)
+
+zustand = [0] * LEDS
+
+# Teil 2: Eine Runde nach den Regeln berechnen
+def schritt():
+    neu = []
+    for nr in range(LEDS):
+        z = zustand[nr]
+        if z > 0:
+            z = z + 1
+            if z > ERHOLUNG:
+                z = 0
+        else:
+            for andere in nachbarn[nr]:
+                if zustand[andere] == 1:
+                    z = 1
+        neu.append(z)
+    return neu
+
+# Teil 3: Jede LED so hell wie ihr Zustand
+def zeigen():
+    for nr in range(LEDS):
+        led(nr, HELL[zustand[nr]])
+
+# Hauptschleife: Der Taster oder der Zufall reizt ein ruhiges Neuron
+impulse = 0
+while True:
+    if button() or random.random() < 0.02:
+        nr = random.randint(0, LEDS - 1)
+        if zustand[nr] == 0:
+            zustand[nr] = 1
+            impulse = impulse + 1
+            print("Impuls", impulse, "bei Neuron", nr)
+    zustand = schritt()
+    zeigen()
+    sleep(0.08)`,
+    check: (run) =>
+      uses(run, /\bdef\b/) &&
+      hasSpreadingWave(run.history) &&
+      hasDimLeds(run.history) &&
+      countBlinkingLeds(run.history, 2) >= 20 &&
+      run.history.every((snapshot) => countBright(snapshot) < 100),
+  },
+  {
+    id: 'labor',
+    chapter: 6,
     icon: 'i-mingcute-flask-line',
     title: 'Freies Labor',
     free: true,

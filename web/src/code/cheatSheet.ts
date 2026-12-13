@@ -102,4 +102,29 @@ export const CHEAT_SHEET: readonly CheatSheetEntry[] = [
   },
   { lessonId: 'laufschrift', code: 'scroll("HALLO")', description: 'Text durchlaufen lassen' },
   { lessonId: 'laufschrift', code: 'text("HI", x)', description: 'Text ab Pixel x zeigen' },
+  { lessonId: 'statistik', code: '[0] * 13', description: 'Liste mit 13 Nullen, gut zum Zählen' },
+  {
+    lessonId: 'statistik',
+    code: 'max(liste), liste.index(x)',
+    description: 'größter Eintrag, Stelle von x in der Liste',
+  },
+  {
+    lessonId: 'statistik',
+    code: '"#" * 5, 17 // 5',
+    description: 'Text wiederholen, teilen ohne Rest',
+  },
+  { lessonId: 'sortieren', code: 'a, b = b, a', description: 'zwei Werte tauschen' },
+  {
+    lessonId: 'morse',
+    code: 'd = {"A": ".-"}',
+    description: 'Wörterbuch, d["A"] schlägt nach, "A" in d prüft',
+  },
+  {
+    lessonId: 'morse',
+    code: 'text.split(" "), " ".join(liste)',
+    description: 'Text in Liste zerlegen, Liste zu Text kleben',
+  },
+  { lessonId: 'morse', code: 'return wert', description: 'Funktion gibt ein Ergebnis zurück' },
+  { lessonId: 'netz', code: 'nachbarn[nr]', description: 'Liste in einer Liste' },
+  { lessonId: 'netz', code: 'random.random()', description: 'Zufallskommazahl von 0 bis 1' },
 ];
