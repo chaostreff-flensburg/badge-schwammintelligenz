@@ -6,6 +6,9 @@
 #include <stdint.h>
 #include <stddef.h>
 
+// newlib auf dem ESP32 kennt SSIZE_MAX nicht; size_t ist so breit wie ein Zeiger
+#define MP_SSIZE_MAX                            (INTPTR_MAX)
+
 // Gemeinsame Einstellungen des Embed-Ports
 #include <port/mpconfigport_common.h>
 
