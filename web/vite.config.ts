@@ -5,12 +5,14 @@ import UnoCSS from 'unocss/vite';
 import { defineConfig } from 'vite';
 import type { UserConfig } from 'vite';
 
+import { firmwareChangelog } from './plugins/firmwareChangelog';
+
 const projectRoot: string = fileURLToPath(new URL('.', import.meta.url));
 
 const config: UserConfig = defineConfig({
   base: '/',
   appType: 'mpa',
-  plugins: [UnoCSS()],
+  plugins: [UnoCSS(), firmwareChangelog(resolve(projectRoot, '../firmware'))],
   build: {
     target: 'es2022',
     chunkSizeWarningLimit: 1000,

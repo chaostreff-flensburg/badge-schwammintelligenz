@@ -196,9 +196,22 @@ Nach Änderungen am Lernpfad `code#selftest` öffnen: Jede Musterlösung muss ih
 bestehen und jedes Beispiel fehlerfrei laufen.
 
 Firmware flashen ohne Toolchain: Button „Firmware flashen“ (ESP Web Tools, Chrome/Edge am
-Desktop). Die Binaries liegen in `web/public/flash/`, die Seite zeigt den Commit-Hash der Version.
-Nach einer Firmware-Änderung: `pio run`, Code committen, dann `tools/export_firmware.sh` und
-die Binaries als eigenen Commit nachschieben.
+Desktop). Die Binaries liegen in `web/public/flash/`, die Seite zeigt die Version.
+
+Neue Firmware veröffentlichen:
+
+1. `FIRMWARE_VERSION` in `firmware/version.h` hochzählen (bei neuen oder geänderten Kommandos
+   auch `PROTOCOL_VERSION`).
+2. In `firmware/CHANGELOG.yml` oben einen Eintrag für die Version anlegen. Format und Regeln
+   stehen im Kopf der Datei. Gruppen: `neu`, `verbessert`, `geaendert`, `behoben`, große
+   Änderungen als `highlight`. Text kann **fett**, *kursiv* und Links enthalten.
+3. `pio run`, Code committen, dann `tools/export_firmware.sh` und die Binaries als eigenen Commit
+   nachschieben.
+
+Verbindet sich ein Badge mit älterer Firmware, zeigt die Web-Steuerung einmal pro Seitenaufruf das
+Popup „Neue Firmware“ mit allen Änderungen seit seiner Version und einem Button zum Flashen.
+„Was ist neu“ neben dem Flash-Button zeigt den ganzen Changelog. Der Web-Build und das
+Export-Skript brechen ab, wenn der Changelog fehlerhaft ist oder nicht zu `version.h` passt.
 
 ### Web-Entwicklung
 

@@ -22,6 +22,7 @@ import {
 } from '../shared/firmwareVersion';
 import type { BadgeVersion } from '../shared/firmwareVersion';
 import { LED_XY } from '../shared/ledMap';
+import { setupChangelogDialog } from './changelogDialog';
 import { BadgeSimulation, isBadgeMode, normalizeBadgeText } from './simulation';
 import type { BadgeMode, BadgeSettings, RadarInput } from './simulation';
 
@@ -73,6 +74,8 @@ interface ControlElements {
   readonly logCard: HTMLElement;
   readonly log: HTMLElement;
   readonly firmwareVersion: HTMLElement;
+  readonly flashButton: HTMLButtonElement;
+  readonly showChangelog: HTMLButtonElement;
   readonly commands: HTMLTextAreaElement;
   readonly copyCommands: HTMLButtonElement;
 }
@@ -101,6 +104,8 @@ const elements: ControlElements = {
   logCard: requireElement('logCard', HTMLElement),
   log: requireElement('log', HTMLElement),
   firmwareVersion: requireElement('fwVersion', HTMLElement),
+  flashButton: requireElement('flashButton', HTMLButtonElement),
+  showChangelog: requireElement('showChangelog', HTMLButtonElement),
   commands: requireElement('cmds', HTMLTextAreaElement),
   copyCommands: requireElement('copyCmds', HTMLButtonElement),
 };
@@ -122,9 +127,12 @@ let paintTimer: number | null = null;
 let badgeVersion: BadgeVersion | 'legacy' | null = null;
 /** Firmware version offered by the flash button, from the manifest. */
 let offeredFirmware: string | null = null;
+/** The update popup shows once per page load, the inline hints stay. */
+let updateNoticeShown = false;
 const sliderTimers = new Map<string, number>();
 
 const board = createBoard(elements.canvas);
+const changelogDialog = setupChangelogDialog({ onFlash: startFlashing });
 
 function setHint(hint: string): void {
   if (elements.canvasHint.textContent !== hint) {
@@ -295,12 +303,17 @@ function handleVersionReply(line: string): boolean {
   if (version === null) return false;
   badgeVersion = version;
   if (version === 'legacy') {
-    appendLog('Badge-Firmware ist älter als 1.1.0. Für das Live-Bild über USB unten neu flashen.');
+    appendLog(
+      link.kind === 'usb'
+        ? 'Badge-Firmware ist älter als 1.1.0. Für das Live-Bild über USB unten neu flashen.'
+        : 'Badge-Firmware ist älter als 1.1.0. Ein Update gibt es unten unter „Firmware flashen“.',
+    );
   } else {
     appendLog(`Badge-Firmware ${version.firmware} (Protokoll ${version.protocol})`);
   }
   setHint(canvasHintFor(settings.mode));
   showFirmwareInfo();
+  maybeShowUpdateNotice();
   return true;
 }
 
@@ -414,7 +427,8 @@ function showFirmwareInfo(): void {
     parts.push(`Version ${offeredFirmware}`);
   }
   if (badgeVersion === 'legacy') {
-    parts.push('Badge: ältere Firmware, Update empfohlen');
+    // Over USB the old firmware costs the live image, over Bluetooth nothing is missing.
+    parts.push(`Badge: ältere Firmware, Update ${link.kind === 'usb' ? 'empfohlen' : 'verfügbar'}`);
   } else if (badgeVersion !== null) {
     const outdated =
       offeredFirmware !== null && compareVersions(badgeVersion.firmware, offeredFirmware) < 0;
@@ -423,12 +437,45 @@ function showFirmwareInfo(): void {
   elements.firmwareVersion.textContent = parts.join(' · ');
 }
 
+/** Firmware version of the connected badge, null if unknown or too old to report one. */
+function installedFirmware(): string | null {
+  return badgeVersion === null || badgeVersion === 'legacy' ? null : badgeVersion.firmware;
+}
+
+function maybeShowUpdateNotice(): void {
+  if (updateNoticeShown || !link.connected || badgeVersion === null || offeredFirmware === null) {
+    return;
+  }
+  const installed = installedFirmware();
+  if (installed !== null && compareVersions(installed, offeredFirmware) >= 0) return;
+  updateNoticeShown = true;
+  changelogDialog.showUpdate(installed, offeredFirmware);
+}
+
+function startFlashing(): void {
+  elements.flashButton.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  if (link.kind !== 'usb') {
+    elements.flashButton.click();
+    return;
+  }
+  // The flasher needs the serial port this page holds while connected over USB.
+  disconnect()
+    .then(() => {
+      elements.flashButton.click();
+    })
+    .catch((error: unknown) => {
+      console.error('Disconnecting before flashing failed', error);
+      appendLog(`Fehler: ${describeError(error)}`);
+    });
+}
+
 async function loadOfferedFirmware(): Promise<void> {
   const response = await fetch(`${import.meta.env.BASE_URL}flash/manifest.json`);
   const manifest: unknown = await response.json();
   if (isFirmwareManifest(manifest)) {
     offeredFirmware = manifest.version;
     showFirmwareInfo();
+    maybeShowUpdateNotice();
   }
 }
 
@@ -470,6 +517,9 @@ async function disconnect(): Promise<void> {
   await link.disconnect();
 }
 
+elements.showChangelog.addEventListener('click', () => {
+  changelogDialog.showAll(link.connected ? installedFirmware() : null);
+});
 elements.connect.addEventListener('click', () => {
   if (link.connected) {
     disconnect().catch((error: unknown) => {

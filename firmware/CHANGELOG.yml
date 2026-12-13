@@ -1,0 +1,43 @@
+# Änderungen je Firmware-Version – Quelle für das Popup „Neue Firmware“ und „Was ist neu“ auf der
+# Web-Steuerung (web/index.html).
+#
+# Pro Release ein Eintrag, NEUESTER ZUERST. Der oberste Eintrag muss zu FIRMWARE_VERSION in
+# firmware/version.h passen (der Web-Build und tools/export_firmware.sh prüfen das).
+#
+#   - version: '1.2.3'        # in Anführungszeichen, Format X.Y.Z
+#     date: 2026-01-31        # JJJJ-MM-TT
+#     changes:                # leer ([]) = nichts Sichtbares geändert, der Eintrag wird nicht angezeigt
+#       - group: neu          # neu | verbessert | geaendert | behoben (Reihenfolge im Popup fest)
+#         items:
+#           - highlight: …    # große, wichtige Änderung: steht hervorgehoben ganz oben unter „Highlights“
+#           - …               # normaler Stichpunkt
+#
+# Gruppen: neu = neue Funktionen, verbessert = Bestehendes geht besser oder schneller,
+# geaendert = Verhalten ist anders als vorher (z. B. andere Standardwerte), behoben = Fehler behoben.
+#
+# Formatierung im Text: **fett**, *kursiv* (oder _kursiv_) und Links [Text](https://…).
+# Beginnt ein Stichpunkt mit ** oder * (oder enthält er „: “), muss er in Anführungszeichen stehen.
+#
+# Stichpunkte für Badge-Besitzer: nur was sie merken, ein Satz, ohne Technik-Jargon. Reine Interna
+# (Refactoring, Build) gehören nicht hinein. Nur wirklich große Änderungen als highlight, sonst
+# verliert es seine Wirkung.
+
+- version: '1.1.0'
+  date: 2026-12-13
+  changes:
+    - group: neu
+      items:
+        - highlight: '**Live-Bild über USB:** Die Web-Steuerung zeigt jetzt auch per USB-Kabel, was gerade auf deinem Badge leuchtet.'
+        - Die Web-Seite erkennt die Firmware-Version deines Badges und sagt dir, wenn es ein Update gibt.
+    - group: verbessert
+      items:
+        - Bluetooth und USB können gleichzeitig verbunden sein, ohne sich gegenseitig das Live-Bild abzuschalten.
+
+- version: '1.0.0'
+  date: 2026-09-11
+  changes:
+    - group: neu
+      items:
+        - highlight: '**Erste Version** mit den Modi Neuronen, Wellen, Cortex, Suche, Laufschrift, Malen und Löt-Test.'
+        - Badges in der Nähe übernehmen Modus, Tempo und Helligkeit voneinander und lassen Wellen gemeinsam laufen.
+        - Steuern per Bluetooth oder USB über die [Web-Steuerung](https://schwammhirn.c3fl.de/).
