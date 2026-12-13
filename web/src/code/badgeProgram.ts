@@ -3,6 +3,27 @@ import { toHex } from '../shared/dom';
 
 /** Largest program the badge stores, in UTF-8 bytes (`BP_MAX_SOURCE` in the firmware). */
 export const MAX_PROGRAM_BYTES = 16384;
+/** Longest program name, in UTF-8 bytes (`PROG_NAME_MAX` in the firmware). */
+export const MAX_NAME_BYTES = 24;
+/** Most programs the badge stores (`PROG_MAX_COUNT` in the firmware). */
+export const MAX_PROGRAMS = 32;
+
+/** A program stored on the badge, from `prog list`. */
+export interface StoredProgram {
+  readonly name: string;
+  /** Size in bytes. */
+  readonly bytes: number;
+  /** Whether it is the program the badge runs in mode `code` and after power on. */
+  readonly active: boolean;
+}
+
+/** Reply to `prog list`. */
+export interface ProgramList {
+  /** Programs in the order the badge listed them. */
+  readonly programs: readonly StoredProgram[];
+  /** Free bytes of the badge's file system. */
+  readonly freeBytes: number;
+}
 
 /** Message of a program running on the badge, see the `prog` commands in the README. */
 export type ProgramEvent =
@@ -26,6 +47,11 @@ const ERROR_LINE = /^prog err (\d+) ([\w.]+)(?::\s?(.*))?$/;
 const OFFSET_ERROR = /^err prog offset (\d+)$/;
 const SOURCE_LINE = /^prog src (\d+) ([\da-f]*)$/i;
 const SOURCE_END = /^prog src end (\d+) ([\da-f]{8})$/i;
+const LIST_ITEM = /^prog item (\d+) ([*-]) (.+)$/;
+const LIST_END = /^prog list end (\d+) (\d+)$/;
+// oxlint-disable-next-line no-control-regex -- control characters are exactly what is rejected
+const FORBIDDEN_NAME_CHARS = /[\u0000-\u001F\u007F/\\]/;
+const FORBIDDEN_NAME_CHARS_ALL = new RegExp(FORBIDDEN_NAME_CHARS.source, 'gu');
 
 let crcTable: Uint32Array | null = null;
 
@@ -66,6 +92,17 @@ function uploadError(line: string): Error {
   if (line.startsWith('err prog crc') || line.startsWith('err prog hex')) {
     return new Error('Beim Übertragen ist etwas schiefgegangen. Versuch es nochmal.');
   }
+  if (line.startsWith('err prog name')) {
+    return new Error('Der Name passt nicht. Nimm Buchstaben, Zahlen und Leerzeichen.');
+  }
+  if (line.startsWith('err prog full')) {
+    return new Error(
+      `Auf dem Badge ist kein Platz mehr (höchstens ${MAX_PROGRAMS} Programme). Lösch erst ein altes Programm.`,
+    );
+  }
+  if (line.startsWith('err prog none')) {
+    return new Error('Das Programm gibt es auf dem Badge nicht mehr.');
+  }
   return new Error(`Das Badge meldet: ${line}`);
 }
 
@@ -80,22 +117,52 @@ async function request(link: BadgeLink, command: string, okPrefix: string): Prom
 }
 
 /**
- * Stores a program on the badge as `/prog.py` and starts it there.
+ * Checks a program name against the firmware's rules.
+ * @returns A German message for kids if the name is not allowed, null if it is fine.
+ */
+export function programNameProblem(name: string): string | null {
+  if (name.trim() === '') return 'Gib deinem Programm einen Namen.';
+  if (name !== name.trim()) return 'Der Name darf nicht mit Leerzeichen anfangen oder aufhören.';
+  if (FORBIDDEN_NAME_CHARS.test(name)) return 'Schrägstriche gehen im Namen nicht.';
+  if (new TextEncoder().encode(name).length > MAX_NAME_BYTES) {
+    return `Der Name ist zu lang (höchstens ${MAX_NAME_BYTES} Zeichen, Umlaute zählen doppelt).`;
+  }
+  return null;
+}
+
+/**
+ * Shortens a text to a valid program name, for example a lesson title as suggestion.
+ * @returns The trimmed text, cut to {@link MAX_NAME_BYTES} without splitting a character.
+ */
+export function suggestProgramName(text: string): string {
+  let name = '';
+  for (const character of text.replaceAll(FORBIDDEN_NAME_CHARS_ALL, ' ').trim()) {
+    if (new TextEncoder().encode(name + character).length > MAX_NAME_BYTES) break;
+    name += character;
+  }
+  return name.trim();
+}
+
+/**
+ * Stores a program on the badge under `name`, replacing one of the same name, and starts it.
  * @param onProgress Called with the transferred fraction from 0 to 1.
  * @throws {Error} With a German message if the program is too long or the transfer fails.
  */
 export async function uploadProgram(
   link: BadgeLink,
   code: string,
+  name: string,
   onProgress: (fraction: number) => void,
 ): Promise<void> {
+  const problem = programNameProblem(name);
+  if (problem !== null) throw new Error(problem);
   const bytes = new TextEncoder().encode(code);
   if (bytes.length > MAX_PROGRAM_BYTES) {
     throw new Error('Das Programm ist zu lang fürs Badge (höchstens 16 KB).');
   }
   if (bytes.length === 0) throw new Error('Im Editor steht noch kein Programm.');
   onProgress(0);
-  const begin = await request(link, `prog begin ${bytes.length}`, 'ok prog begin');
+  const begin = await request(link, `prog begin ${bytes.length} ${name}`, 'ok prog begin');
   if (!begin.startsWith('ok')) throw uploadError(begin);
   let offset = 0;
   let retries = 0;
@@ -120,11 +187,64 @@ export async function uploadProgram(
 }
 
 /**
- * Reads the program stored on the badge.
- * @returns The program text, or null if the badge has no program.
+ * Lists the programs stored on the badge.
+ * @throws {Error} If the badge does not answer in time.
+ */
+export async function listPrograms(link: BadgeLink): Promise<ProgramList> {
+  const programs: StoredProgram[] = [];
+  const finished = link.waitForLine((line) => {
+    const item = LIST_ITEM.exec(line);
+    if (item?.[1] !== undefined && item[2] !== undefined && item[3] !== undefined) {
+      programs.push({ name: item[3], bytes: Number(item[1]), active: item[2] === '*' });
+      return false;
+    }
+    return LIST_END.test(line) || line.startsWith('err prog');
+  }, REPLY_TIMEOUT_MS);
+  await link.send('prog list');
+  const last = await finished;
+  const end = LIST_END.exec(last);
+  if (end?.[2] === undefined) throw uploadError(last);
+  programs.sort((left, right) => left.name.localeCompare(right.name, 'de'));
+  return { programs, freeBytes: Number(end[2]) };
+}
+
+/**
+ * Makes a stored program the active one and starts it on the badge.
+ * @throws {Error} With a German message if the program is gone or the badge does not answer.
+ */
+export async function runProgram(link: BadgeLink, name: string): Promise<void> {
+  const reply = await request(link, `prog run ${name}`, 'ok prog run');
+  if (!reply.startsWith('ok')) throw uploadError(reply);
+}
+
+/**
+ * Deletes a stored program. If it was the active one, the badge returns to its own animations.
+ * @throws {Error} With a German message if the program is gone or the badge does not answer.
+ */
+export async function deleteProgram(link: BadgeLink, name: string): Promise<void> {
+  const reply = await request(link, `prog del ${name}`, 'ok prog del');
+  if (!reply.startsWith('ok')) throw uploadError(reply);
+}
+
+/**
+ * Deletes every program stored on the badge.
+ * @returns The number of deleted programs.
+ * @throws {Error} If the badge does not answer.
+ */
+export async function clearPrograms(link: BadgeLink): Promise<number> {
+  const reply = await request(link, 'prog clear', 'ok prog clear');
+  const count = /^ok prog clear (\d+)$/.exec(reply)?.[1];
+  if (count === undefined) throw uploadError(reply);
+  return Number(count);
+}
+
+/**
+ * Reads a program stored on the badge.
+ * @param name The program, or undefined for the active one.
+ * @returns The program text, or null if the badge has no such program.
  * @throws {Error} If the transfer fails or the checksum does not match.
  */
-export async function downloadProgram(link: BadgeLink): Promise<string | null> {
+export async function downloadProgram(link: BadgeLink, name?: string): Promise<string | null> {
   const parts: Uint8Array[] = [];
   let received = 0;
   const finished = link.waitForLine((line) => {
@@ -143,7 +263,7 @@ export async function downloadProgram(link: BadgeLink): Promise<string | null> {
     }
     return SOURCE_END.test(line) || line.startsWith('err prog');
   }, DOWNLOAD_TIMEOUT_MS);
-  await link.send('prog get');
+  await link.send(name === undefined ? 'prog get' : `prog get ${name}`);
   const last = await finished;
   if (last === 'err prog none') return null;
   const end = SOURCE_END.exec(last);

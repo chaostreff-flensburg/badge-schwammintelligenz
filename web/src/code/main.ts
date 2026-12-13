@@ -16,8 +16,8 @@ import {
 import type { IconClass } from '../shared/dom';
 import { BADGE_PROGRAM_PROTOCOL } from '../shared/firmwareVersion';
 import { AREAS, LED_AREA, LED_XY } from '../shared/ledMap';
-import { downloadProgram, uploadProgram } from './badgeProgram';
-import type { ProgramEvent } from './badgeProgram';
+import { listPrograms, suggestProgramName, uploadProgram } from './badgeProgram';
+import type { ProgramEvent, StoredProgram } from './badgeProgram';
 import { CHEAT_SHEET } from './cheatSheet';
 import { setupConnection } from './connection';
 import { createEditor, highlight } from './editor';
@@ -46,6 +46,7 @@ import { CHAPTERS, LESSONS, SOLUTION_DELAY_S } from './lessons';
 import type { CheckContext, Lesson, LessonCheck } from './lessons';
 import { OutputPanel } from './outputPanel';
 import { setupProfileDialogs, showWelcome } from './profileDialogs';
+import { setupProgramDialogs } from './programDialogs';
 import * as python from './python';
 import type { PythonError, RunResult } from './python';
 import { runBadgeSelftest, runSelftest } from './selftest';
@@ -79,6 +80,8 @@ const SELFTEST = window.location.hash === '#selftest';
 const SELFTEST_BADGE = window.location.hash === '#selftest-badge';
 /** Prefix of the saved code per level; change it when starter code changes fundamentally. */
 const CODE_KEY = 'code3.';
+/** Prefix of the name a level's program was last stored under on the badge. */
+const BADGE_NAME_KEY = 'badgeName.';
 const MAX_HISTORY = 600;
 const CHECK_INTERVAL_MS = 250;
 const SAVE_DELAY_MS = 300;
@@ -121,6 +124,19 @@ const connection = setupConnection({
     if (!connected && badgeCode !== null) {
       endBadgeRun();
     }
+  },
+});
+const programDialogs = setupProgramDialogs({
+  connection,
+  onRun: (name, code) => {
+    void python.stop();
+    // Frames from the browser would switch the badge to remote mode and end the program.
+    connection.link.paused = true;
+    showBadgeRun(code, `„${name}“ läuft jetzt auf dem Badge\n`);
+  },
+  onLoad: (_name, code) => {
+    editor.setValue(code);
+    editor.focus();
   },
 });
 
@@ -624,18 +640,61 @@ function handleProgramEvent(event: ProgramEvent): void {
   }
 }
 
-async function saveToBadge(): Promise<void> {
-  const { link } = connection;
-  if (!link.connected) {
+/**
+ * Checks that a badge with program support is connected, otherwise opens the connect dialog or
+ * tells the user to update the firmware.
+ */
+async function badgeCanStorePrograms(): Promise<boolean> {
+  if (!connection.link.connected) {
     connection.openDialog();
-    return;
+    return false;
   }
   if ((await connection.queryProtocol()) < BADGE_PROGRAM_PROTOCOL) {
     toast(
       `<span class="big">${icon('i-mingcute-upload-2-line')}</span><div><b>Dein Badge kann das noch nicht.</b><br>Spiel auf der <a href="/">Steuerungsseite</a> neue Firmware auf (Firmware flashen), dann klappt’s.</div>`,
     );
-    return;
+    return false;
   }
+  return true;
+}
+
+/** Shows in the output and toolbar that `code` now runs on the badge. */
+function showBadgeRun(code: string, message: string): void {
+  clearErrorLine();
+  output.clear();
+  output.append(message, 'sys', 'i-mingcute-upload-2-line');
+  badgeCode = code;
+  badgeOutputStarted = false;
+  setBadgeRunUi();
+}
+
+/** Asks for the name to store the editor's program under; null if cancelled. */
+async function askProgramName(): Promise<string | null> {
+  const lesson = currentLesson();
+  let existing: readonly StoredProgram[];
+  try {
+    ({ programs: existing } = await listPrograms(connection.link));
+  } catch (error) {
+    toast(
+      `<span class="big">${icon('i-mingcute-alert-line')}</span><div><b>Das Badge antwortet nicht</b><br>${describeError(error)}</div>`,
+    );
+    return null;
+  }
+  const suggestion = loadValue(
+    BADGE_NAME_KEY + lesson.id,
+    suggestProgramName(lesson.title),
+    isString,
+  );
+  const name = await programDialogs.askName(suggestion, existing);
+  if (name !== null) saveValue(BADGE_NAME_KEY + lesson.id, name);
+  return name;
+}
+
+async function saveToBadge(): Promise<void> {
+  const { link } = connection;
+  if (!(await badgeCanStorePrograms())) return;
+  const name = await askProgramName();
+  if (name === null || !link.connected) return;
   const code = editor.getValue();
   const button = requireElement('toBadge', HTMLButtonElement);
   const runState = requireElement('runState', HTMLElement);
@@ -646,7 +705,7 @@ async function saveToBadge(): Promise<void> {
   button.disabled = true;
   runState.className = 'running';
   try {
-    await uploadProgram(link, code, (fraction) => {
+    await uploadProgram(link, code, name, (fraction) => {
       runState.textContent = `Speichere aufs Badge… ${Math.round(fraction * 100)} %`;
     });
   } catch (error) {
@@ -660,40 +719,17 @@ async function saveToBadge(): Promise<void> {
     uploading = false;
     button.disabled = false;
   }
-  clearErrorLine();
-  output.clear();
-  output.append('Läuft jetzt auf dem Badge\n', 'sys', 'i-mingcute-upload-2-line');
-  badgeCode = code;
-  badgeOutputStarted = false;
-  setBadgeRunUi();
+  showBadgeRun(code, `Als „${name}“ gespeichert, läuft jetzt auf dem Badge\n`);
   award('badge');
   toast(
     `<span class="big">${icon('i-mingcute-upload-2-line')}</span><div><b>Gespeichert!</b><br>Dein Programm läuft jetzt auf dem Badge, auch ohne Computer. Lange drücken wechselt zu den anderen Modi.</div>`,
   );
 }
 
-async function loadFromBadge(): Promise<void> {
-  const { link } = connection;
-  if (!link.connected || (connection.protocol ?? 0) < BADGE_PROGRAM_PROTOCOL) return;
+async function showBadgePrograms(): Promise<void> {
+  if (!(await badgeCanStorePrograms())) return;
   requireElement('connDlg', HTMLDialogElement).close();
-  let code: string | null;
-  try {
-    code = await downloadProgram(link);
-  } catch (error) {
-    toast(
-      `<span class="big">${icon('i-mingcute-alert-line')}</span><div><b>Laden hat nicht geklappt</b><br>${describeError(error)}</div>`,
-    );
-    return;
-  }
-  if (code === null) {
-    toast(
-      `<span class="big">${icon('i-mingcute-download-2-line')}</span><div>Auf dem Badge ist noch kein Programm.</div>`,
-    );
-    return;
-  }
-  if (window.confirm('Den Editor durch das Programm vom Badge ersetzen?')) {
-    editor.setValue(code);
-  }
+  programDialogs.showPrograms();
 }
 
 function showError(error: PythonError, inEditor: boolean): void {
@@ -929,11 +965,13 @@ function wireEvents(): void {
       console.error('Saving to the badge failed', error);
     });
   });
-  requireElement('loadFromBadge', HTMLButtonElement).addEventListener('click', () => {
-    loadFromBadge().catch((error: unknown) => {
-      console.error('Loading from the badge failed', error);
+  for (const id of ['badgePrograms', 'showBadgePrograms']) {
+    requireElement(id, HTMLButtonElement).addEventListener('click', () => {
+      showBadgePrograms().catch((error: unknown) => {
+        console.error('Listing the badge programs failed', error);
+      });
     });
-  });
+  }
   requireElement('reset', HTMLButtonElement).addEventListener('click', () => {
     const starter = fillPlayerName(currentLesson().starter);
     const current = editor.getValue().trim();

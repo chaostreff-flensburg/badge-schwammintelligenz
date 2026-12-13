@@ -54,7 +54,7 @@ export function setupConnection(options: ConnectionOptions): BadgeConnection {
   const offPanel = requireElement('connOff', HTMLElement);
   const onPanel = requireElement('connOn', HTMLElement);
   const stateText = requireElement('connState', HTMLElement);
-  const loadButton = requireElement('loadFromBadge', HTMLButtonElement);
+  const programsButton = requireElement('showBadgePrograms', HTMLButtonElement);
   let ignoredPulses = 0;
   let protocol: number | null = null;
 
@@ -64,7 +64,7 @@ export function setupConnection(options: ConnectionOptions): BadgeConnection {
       ? `${icon('i-mingcute-check-circle-line')} Badge verbunden`
       : `${icon('i-mingcute-plugin-line')} Badge verbinden`;
     connectButton.classList.toggle('on', connected);
-    loadButton.disabled = (protocol ?? 0) < BADGE_PROGRAM_PROTOCOL;
+    programsButton.disabled = (protocol ?? 0) < BADGE_PROGRAM_PROTOCOL;
     offPanel.hidden = connected;
     onPanel.hidden = !connected;
     const transport = link.kind === 'usb' ? 'USB' : `Bluetooth (${link.name})`;

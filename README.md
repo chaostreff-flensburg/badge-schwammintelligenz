@@ -204,14 +204,18 @@ das Kommando `frame` an das Badge, solange die Seite verbunden ist. Ein kurzer D
 zurück und zählt als `button()`. „Badge freigeben“ schaltet zurück auf `mode neurons`,
 „Namen aufs Badge“ setzt den eigenen Namen dauerhaft als Laufschrift (`text`).
 
-„Aufs Badge“ (ab Firmware 1.2.0) speichert das Programm dagegen auf dem Badge (Kommandos
-`prog …`). Dort läuft es mit MicroPython direkt auf dem Badge, ohne `frame`-Streaming und auch
+„Aufs Badge“ (ab Firmware 1.2.0) speichert das Programm dagegen unter einem Namen auf dem Badge
+(Kommandos `prog …`). Die Seite fragt nach dem Namen (Vorschlag: der zuletzt für dieses Level
+benutzte, sonst der Level-Titel) und fragt nach, bevor sie ein Programm gleichen Namens
+überschreibt. Dort läuft es mit MicroPython direkt auf dem Badge, ohne `frame`-Streaming und auch
 ohne Computer, nach dem Einschalten wieder von vorn. Lang drücken wechselt zu den anderen Modi und
 wieder zurück. Ist die Seite verbunden, kommen `print()`-Ausgaben und Fehler (mit Zeilennummer,
 kindgerecht übersetzt) zurück in die Ausgabe, Stop und der Taster auf der Seite wirken auf das
-Badge. „Start“ holt das Programm wieder in den Browser. „Programm vom Badge holen“ im
-Verbinden-Dialog lädt das gespeicherte Programm in den Editor. Firmware flashen mit „Erase“
-(alles löschen) löscht auch das gespeicherte Programm. Badges mit älterer Firmware bekommen einen
+Badge. „Start“ holt das Programm wieder in den Browser. „Badge-Programme“ (in der
+Werkzeugleiste und im Verbinden-Dialog) listet alle Programme auf dem Badge: einzeln starten, in
+den Editor holen oder löschen, oder alle auf einmal löschen. Das zuletzt gespeicherte oder
+gestartete ist das aktive, es läuft im Modus „Eigenes Programm“ und nach dem Einschalten. Firmware
+flashen mit „Erase“ (alles löschen) löscht auch die gespeicherten Programme. Badges mit älterer Firmware bekommen einen
 Hinweis zum Update.
 
 | Python | Bedeutung |

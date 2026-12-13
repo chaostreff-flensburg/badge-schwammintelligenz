@@ -1,6 +1,6 @@
 import { describeError, requireElement } from '../shared/dom';
 import { BADGE_PROGRAM_PROTOCOL } from '../shared/firmwareVersion';
-import { parseProgramLine, uploadProgram } from './badgeProgram';
+import { deleteProgram, parseProgramLine, uploadProgram } from './badgeProgram';
 import type { BadgeConnection } from './connection';
 import { fillPlayerName } from './game';
 import { LESSONS } from './lessons';
@@ -23,6 +23,8 @@ interface Probe {
 
 const CHECK_INTERVAL_MS = 250;
 const PRESS_INTERVAL_MS = 700;
+/** Name of the program the badge self test stores, deleted again at the end. */
+const SELFTEST_PROGRAM = 'Selbsttest';
 /** Time for the last mirrored frames to arrive after a badge program ended. */
 const BADGE_SETTLE_MS = 400;
 const MIRROR_LINE = /^F([\da-f]{220})$/i;
@@ -128,7 +130,7 @@ async function runBadgeProbe(
     }
   });
   try {
-    await uploadProgram(link, code, () => {
+    await uploadProgram(link, code, SELFTEST_PROGRAM, () => {
       // The self test shows no upload progress.
     });
   } catch (uploadError) {
@@ -265,6 +267,9 @@ export async function runBadgeSelftest(
     output.textContent += `${lessonPassed ? '✓' : '✗'} ${lesson.id.padEnd(12)} ${rows.join(' · ')}\n`;
   }
   await link.send('mirror off');
+  await deleteProgram(link, SELFTEST_PROGRAM).catch((error: unknown) => {
+    console.warn('Could not delete the self test program from the badge', { error });
+  });
   output.textContent += `\n${passedCount}/${total} bestanden (auf dem Badge)\n`;
   document.title = `SELFTEST BADGE ${passedCount}/${total}`;
 }
