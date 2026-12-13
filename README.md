@@ -83,6 +83,9 @@ Bluetooth verbinden und steuern. Keine Installation nötig, Chrome oder Edge am 
 
 **Zum Mitentwickeln:** Bauen wahlweise mit der Arduino IDE (Board „Waveshare ESP32-C3-Zero“,
 Bibliothek NimBLE-Arduino 2.x) oder mit PlatformIO im Repo-Root: `pio run -t upload`.
+In der Arduino IDE zusätzlich `lib/micropython_embed` in den Ordner `libraries/` des Sketchbooks
+kopieren oder verlinken (`ln -s "$PWD/lib/micropython_embed" ~/Arduino/libraries/`); PlatformIO
+findet die Bibliothek von selbst.
 
 - `firmware/led_map.h` wird von `tools/gen_led_map.py` aus `pcb/pcb.kicad_pcb` erzeugt
   (Pin-Paar, Position und Hirnareal jeder LED, die Areale aus den Beschriftungen auf
@@ -90,8 +93,18 @@ Bibliothek NimBLE-Arduino 2.x) oder mit PlatformIO im Repo-Root: `pio run -t upl
 - Ein Timer-Interrupt scannt die Charlieplex-Matrix mit 4 Bit Helligkeit, `loop()`
   rendert Animationen in einen Framebuffer.
 - Taster: kurz drücken löst eine Welle aus (auch auf Badges in Reichweite), lang drücken
-  wechselt den Modus (Neuronen, Wellen, Cortex, Suche, Laufschrift, Löt-Test). Im Löt-Test startet kurz
-  drücken den Durchlauf von vorne. Alle drei Taster liegen auf demselben Eingang.
+  wechselt den Modus (Neuronen, Wellen, Cortex, Suche, Laufschrift, Löt-Test, Eigenes Programm,
+  wenn eins gespeichert ist). Im Löt-Test startet kurz drücken den Durchlauf von vorne, im eigenen
+  Programm zählt er zusätzlich als `button()`. Alle drei Taster liegen auf demselben Eingang.
+- Python auf dem Badge: MicroPython (Embed-Port, in `lib/micropython_embed`) läuft in einem
+  eigenen FreeRTOS-Task mit 48 KB GC-Heap (`firmware/badge_python.c`, Module `schwamm`, `time`
+  und `random` in `firmware/badge_python_modules.c`). Das Programm liegt als `/prog.py` im
+  LittleFS-Dateisystem der `spiffs`-Partition. Neu erzeugen mit
+  `tools/build_micropython.sh <MicroPython-Checkout>`, Details in `lib/micropython_embed/UPSTREAM.md`.
+  Die Konfiguration steht in `lib/micropython_embed/src/mpconfigport.h`.
+- Host-Test ohne Hardware: `tools/mpy_host/run_lessons.sh` baut den Interpreter für den PC und
+  lässt den Code aller Level durchlaufen (mit künstlicher Uhr, `sleep` dauert keine Zeit). Es
+  meldet jedes Programm, das mit einem Fehler endet, und vergleicht `PATH` mit dem Browser.
 - Sync: Badges senden Modus, Tempo, Helligkeit, Schriftlayout und Phase per BLE-Advertising.
   Die höchste Änderungsgeneration gewinnt, bei Gleichstand die kleinere ID. Kein
   Verbindungsaufbau nötig. Der Text selbst wird nicht übertragen.
@@ -109,6 +122,7 @@ Bibliothek NimBLE-Arduino 2.x) oder mit PlatformIO im Repo-Root: `pio run -t upl
 | Laufschrift | `mode text` | Text läuft durch, Größe und Abstand oben einstellbar |
 | Löt-Test | `mode test` | füllt jede Zeile LED für LED, dann dunkel, nächste Zeile; danach dasselbe spaltenweise. Jede neue LED wird gemeldet. Fehlt eine LED, ist es die Lötstelle; fehlt eine Zeile oder Spalte, der GPIO oder sein 10-Ω-Widerstand. Wird nicht synchronisiert und nicht gespeichert. |
 | Malen | `mode remote` | zeigt ein Rohbild, das per `frame` gesendet wurde (Web-Seite: LEDs antippen) |
+| Eigenes Programm | `mode code` | läuft das Python-Programm, das von der Programmieren-Seite gespeichert wurde. Startet nach dem Einschalten automatisch, wenn es zuletzt lief. |
 
 ### Kommandos (Serial und BLE)
 
@@ -119,7 +133,7 @@ Eine Zeile pro Kommando, Antwort beginnt mit `ok` oder `err`.
 
 | Kommando | Bedeutung |
 | --- | --- |
-| `mode <name>` oder `mode <0-6>` | Modus wählen: `neurons`, `pulse`, `cortex`, `radar`, `text`, `test`, `remote` |
+| `mode <name>` oder `mode <0-7>` | Modus wählen: `neurons`, `pulse`, `cortex`, `radar`, `text`, `test`, `remote`, `code` (ohne gespeichertes Programm: `err mode no program`) |
 | `text <Text>` | Laufschrift setzen, max. 63 Zeichen, Umlaute werden ersetzt, schaltet auf Laufschrift |
 | `tsize <1-5>` | Schriftgröße (Leinwand-Pixel pro Font-Pixel), Standard 3 |
 | `ty <0-30>` | Abstand der Schrift vom oberen Rand, Standard 6 |
@@ -133,8 +147,22 @@ Eine Zeile pro Kommando, Antwort beginnt mit `ok` oder `err`.
 | `peers` | Badges in Reichweite mit ID, Signalstärke, Nähe und Alter des letzten Pakets auflisten |
 | `status` | Zustand ausgeben: Modus, Tempo, Helligkeit, Schriftlayout, Text, Sync, Generation, ID, Badges in Reichweite, Name |
 | `version` | Firmware- und Protokollversion ausgeben, z. B. `version fw=1.1.0 proto=2`. Firmware vor 1.1.0 antwortet `err unknown: version` (Protokoll 1) |
+| `prog begin <Bytes>` | Upload eines Python-Programms beginnen (1–16384 Bytes), hält ein laufendes Programm an. Antwort `ok prog begin <Bytes>` |
+| `prog data <Offset> <Hex>` | ein Stück des Programms, höchstens 128 Bytes (256 Hex-Zeichen). Antwort `ok prog data <neuer Offset>`, bei falschem Offset `err prog offset <erwartet>` |
+| `prog end <CRC-32>` | Upload abschließen (CRC-32 wie zlib, 8 Hex-Zeichen), als `/prog.py` speichern und im Modus `code` starten. Antwort `ok prog saved <Bytes> <CRC>`. Kommt 5 s lang nichts, wird der Upload verworfen |
+| `prog run` / `prog stop` | Programm von vorn starten oder anhalten |
+| `prog press` | Tastendruck für `button()` (ohne Antwort) |
+| `prog get` | Programm auslesen: Zeilen `prog src <Offset> <Hex>`, dann `prog src end <Bytes> <CRC>` |
+| `prog del` | Programm löschen, im Modus `code` zurück zu `neurons` |
+| `prog info` | `prog info size=… crc=… state=none\|idle\|running\|done\|error\|stopped\|crashed heap=… sys=…` (freier Speicher von MicroPython und System) |
 
-Modus, Tempo, Helligkeit, Text, Schriftlayout und Name bleiben über Neustarts erhalten.
+Das laufende Programm meldet sich mit `prog out <Text>` (eine Zeile von `print()`),
+`prog err <Zeile> <Typ>: <Meldung>`, `prog done` und `prog stopped`. `status` endet mit
+`prog=<Zustand>`. Ist das Badge mit laufendem Programm abgestürzt (Watchdog, Panic), startet es
+das Programm beim nächsten Einschalten nicht, blinkt dreimal rot und `prog info` meldet `crashed`.
+
+Modus, Tempo, Helligkeit, Text, Schriftlayout, Name und das gespeicherte Programm bleiben über
+Neustarts erhalten.
 
 ### Web-Steuerung
 
@@ -159,17 +187,26 @@ erscheint. Level 1 beginnt mit einer Aufwärmübung: das Beispiel abtippen.
 
 Gamification: Ein Level öffnet sich erst, wenn das vorige geschafft ist. Pro Level gibt es drei
 Sterne (gelöst, ohne die Lösung anzusehen, Profi-Aufgabe), dazu XP, sieben Ränge vom
-Schwamm-Neuling zum Schwamm-Meister und zwölf Abzeichen. Ob eine Challenge gelöst ist, prüft die
+Schwamm-Neuling zum Schwamm-Meister und dreizehn Abzeichen. Ob eine Challenge gelöst ist, prüft die
 Seite automatisch. Name, Spielstand und Code stehen im localStorage des Browsers. „Abmelden“ im
 Profil löscht alles, aber erst nach Haken und Eintippen des Namens. `code?lehrer` öffnet
 alle Level und Lösungen sofort.
 
-Rechts stehen Editor, Simulation und Ausgabe. Python läuft im Browser
+Rechts stehen Editor, Simulation und Ausgabe. Mit „Start“ läuft Python im Browser
 ([Skulpt](https://skulpt.org/)), das Bild geht live per USB (Web Serial) oder Bluetooth über
-das Kommando `frame` an das Badge. Die Firmware bleibt unverändert, das Badge zeigt das Programm,
-solange die Seite verbunden ist. Ein kurzer Druck auf einen Badge-Taster kommt als `ok pulse`
+das Kommando `frame` an das Badge, solange die Seite verbunden ist. Ein kurzer Druck auf einen Badge-Taster kommt als `ok pulse`
 zurück und zählt als `button()`. „Badge freigeben“ schaltet zurück auf `mode neurons`,
 „Namen aufs Badge“ setzt den eigenen Namen dauerhaft als Laufschrift (`text`).
+
+„Aufs Badge“ (ab Firmware 1.2.0) speichert das Programm dagegen auf dem Badge (Kommandos
+`prog …`). Dort läuft es mit MicroPython direkt auf dem Badge, ohne `frame`-Streaming und auch
+ohne Computer, nach dem Einschalten wieder von vorn. Lang drücken wechselt zu den anderen Modi und
+wieder zurück. Ist die Seite verbunden, kommen `print()`-Ausgaben und Fehler (mit Zeilennummer,
+kindgerecht übersetzt) zurück in die Ausgabe, Stop und der Taster auf der Seite wirken auf das
+Badge. „Start“ holt das Programm wieder in den Browser. „Programm vom Badge holen“ im
+Verbinden-Dialog lädt das gespeicherte Programm in den Editor. Firmware flashen mit „Erase“
+(alles löschen) löscht auch das gespeicherte Programm. Badges mit älterer Firmware bekommen einen
+Hinweis zum Update.
 
 | Python | Bedeutung |
 | --- | --- |
@@ -187,13 +224,16 @@ zurück und zählt als `button()`. „Badge freigeben“ schaltet zurück auf `m
 Dateien in `web/src/code/`: `main.ts` (Bedienung), `game.ts` (Profil, Sterne, XP, Ränge,
 Abzeichen), `lessons.ts` (Level als Daten, hier Level ergänzen), `python.ts` und
 `schwammModule.ts` (Python-Laufzeit, Modul `schwamm`, kindgerechte Fehlermeldungen),
-`connection.ts` (Verbinden-Dialog). Gemeinsam mit der Steuerung (`web/src/control/`) genutzt:
-`web/src/shared/badgeLink.ts` (USB/Bluetooth) und `board.ts` (Platine zeichnen). Skulpt,
-CodeMirror 5 und ESP Web Tools kommen aus npm und werden beim Build mitgebündelt, damit die
-Seite auch bei schlechtem Workshop-WLAN ohne CDN läuft.
+`connection.ts` (Verbinden-Dialog), `badgeProgram.ts` (Programm aufs Badge und zurück).
+Gemeinsam mit der Steuerung (`web/src/control/`) genutzt: `web/src/shared/badgeLink.ts`
+(USB/Bluetooth) und `board.ts` (Platine zeichnen). Skulpt, CodeMirror 5 und ESP Web Tools kommen
+aus npm und werden beim Build mitgebündelt, damit die Seite auch bei schlechtem Workshop-WLAN
+ohne CDN läuft.
 
 Nach Änderungen am Lernpfad `code#selftest` öffnen: Jede Musterlösung muss ihre Prüfung
-bestehen und jedes Beispiel fehlerfrei laufen.
+bestehen und jedes Beispiel fehlerfrei laufen. `code#selftest-badge` macht dasselbe auf einem
+verbundenen Badge (Upload, Live-Bild per `mirror on`, Taster per `prog press`); ohne Hardware
+prüft `tools/mpy_host/run_lessons.sh`, dass alle Level auch unter MicroPython laufen.
 
 Firmware flashen ohne Toolchain: Button „Firmware flashen“ (ESP Web Tools, Chrome/Edge am
 Desktop). Die Binaries liegen in `web/public/flash/`, die Seite zeigt die Version.

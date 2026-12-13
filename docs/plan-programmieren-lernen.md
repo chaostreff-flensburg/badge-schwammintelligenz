@@ -14,6 +14,8 @@ Entscheidungen aus der Rückfrage:
 - **Ausführung:** Python läuft im Browser (Skulpt). Das Bild geht live per **Web Serial (USB)
   oder BLE** über das vorhandene Kommando `frame <220 Hex>` an das Badge. Keine
   Firmware-Änderung. Das Badge zeigt das Programm, solange die Seite verbunden ist.
+  > Überholt seit Firmware 1.2.0: „Aufs Badge“ speichert das Programm auf dem Badge, dort läuft
+  > es mit MicroPython auch ohne Computer (siehe README, „Programmieren lernen“).
 
 ## Schritt 0
 
