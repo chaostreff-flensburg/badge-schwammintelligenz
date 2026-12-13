@@ -1,0 +1,7 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "types": ["node", "vite/client", "web-bluetooth", "w3c-web-serial"]
+  },
+  "include": [".", "../src/types"]
+}

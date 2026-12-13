@@ -128,12 +128,12 @@ constexpr Led LEDS[LED_COUNT] = {
 };
 
 constexpr int AREA_COUNT = 6;
-struct Area { uint8_t x, y; }; // Mittelpunkt, gleiche Normierung wie Led
+struct Area { uint8_t x, y; const char* name; }; // Mittelpunkt, gleiche Normierung wie Led
 constexpr Area AREAS[AREA_COUNT] = {
-  { 48, 106}, // Frontallappen
-  {100, 175}, // Temporallappen
-  {134, 189}, // Stammhirn
-  {146,  72}, // Parietallappen
-  {158, 196}, // Kleinhirn
-  {236, 174}, // Okzipitallappen
+  { 48, 106, "Frontallappen"},
+  {100, 175, "Temporallappen"},
+  {134, 189, "Stammhirn"},
+  {146,  72, "Parietallappen"},
+  {158, 196, "Kleinhirn"},
+  {236, 174, "Okzipitallappen"},
 };

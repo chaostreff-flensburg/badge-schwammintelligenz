@@ -79,7 +79,6 @@ code {
 .node,
 .avatars button,
 .lvlbadge b,
-.toast .big,
 .badgegrid div .e {
   display: flex;
   align-items: center;
@@ -730,6 +729,54 @@ dialog {
   }
 }
 
+#progNameHint {
+  margin: 8px 0 0;
+  overflow-wrap: anywhere;
+
+  &.error {
+    color: var(--err);
+  }
+}
+
+.proglist {
+  list-style: none;
+  padding: 0;
+  margin: 8px 0 0;
+  max-height: min(50vh, 420px);
+  overflow-y: auto;
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    padding: 6px 0;
+    border-top: 1px solid #333;
+
+    &.active b {
+      color: var(--yel);
+    }
+  }
+
+  .pname {
+    flex: 1;
+    min-width: 0;
+
+    b {
+      display: block;
+      overflow-wrap: anywhere;
+    }
+
+    small {
+      color: var(--dim);
+    }
+  }
+
+  button {
+    padding: 8px 10px;
+  }
+}
+
 #levelDlg {
   text-align: center;
   border-color: var(--ok);
@@ -846,54 +893,6 @@ dialog {
     height: 18px;
     accent-color: #d94a3a;
     margin-top: 3px;
-  }
-}
-
-#toasts {
-  position: fixed;
-  left: 14px;
-  bottom: 14px;
-  z-index: 50;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  pointer-events: none;
-}
-
-.toast {
-  display: flex;
-  gap: 10px;
-  align-items: center;
-  background: #2f2b17;
-  border: 1px solid var(--yel);
-  border-radius: 12px;
-  padding: 10px 14px;
-  max-width: 340px;
-  box-shadow: 0 8px 24px #000a;
-  animation: toast-in 0.35s ease-out;
-  transition:
-    opacity 0.4s,
-    transform 0.4s;
-
-  &.badge {
-    border-color: #c792ea;
-    background: #2a2430;
-  }
-
-  &.out {
-    opacity: 0;
-    transform: translateX(-20px);
-  }
-
-  .big {
-    font-size: 1.8rem;
-  }
-}
-
-@keyframes toast-in {
-  from {
-    opacity: 0;
-    transform: translateY(20px);
   }
 }
 

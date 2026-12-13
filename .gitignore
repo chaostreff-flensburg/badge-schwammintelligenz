@@ -63,3 +63,17 @@ compile_commands.json
 # Betriebssystem
 .DS_Store
 Thumbs.db
+
+# Host-Testprogramm des Python-Interpreters
+tools/mpy_host/build/
+tools/mpy_host/mpy_host
+tools/mpy_host/out/
+
+# MicroPython-Embed-Port: erzeugt von tools/build_micropython.sh (vor jedem pio run) aus dem
+# Submodul third_party/micropython
+lib/micropython_embed/src/genhdr/
+lib/micropython_embed/src/py/
+lib/micropython_embed/src/shared/
+lib/micropython_embed/src/port/
+lib/micropython_embed/src/extmod/
+lib/micropython_embed/src/.generated

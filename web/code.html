@@ -61,6 +61,9 @@
 
     <div class="card" id="selftestCard" hidden>
       <b>Selbsttest</b>
+      <button id="selftestConnect" hidden>
+        <i class="ic i-mingcute-plugin-line" aria-hidden="true"></i> Badge verbinden
+      </button>
       <pre id="selftest"></pre>
     </div>
 
@@ -170,6 +173,15 @@
             <i class="ic i-mingcute-refresh-anticlockwise-1-line" aria-hidden="true"></i>
             Zurücksetzen
           </button>
+          <button
+            id="toBadge"
+            title="Programm aufs Badge speichern, es läuft dann ohne Computer weiter"
+          >
+            <i class="ic i-mingcute-upload-2-line" aria-hidden="true"></i> Aufs Badge
+          </button>
+          <button id="badgePrograms" title="Programme auf dem Badge ansehen, starten und löschen">
+            <i class="ic i-mingcute-folder-open-line" aria-hidden="true"></i> Badge-Programme
+          </button>
           <span id="runState" class="hint">Strg+Enter startet</span>
           <button id="toLesson">
             <i class="ic i-mingcute-book-6-line" aria-hidden="true"></i> Aufgabe
@@ -275,6 +287,10 @@
             <i class="ic i-mingcute-idcard-line" aria-hidden="true"></i> Meinen Namen dauerhaft aufs
             Badge<small>läuft dann als Laufschrift, auch ohne Computer</small>
           </button>
+          <button id="showBadgePrograms" disabled>
+            <i class="ic i-mingcute-folder-open-line" aria-hidden="true"></i> Programme auf dem
+            Badge<small>ansehen, starten, in den Editor holen oder löschen</small>
+          </button>
           <button id="release">
             <i class="ic i-mingcute-brain-line" aria-hidden="true"></i> Badge freigeben<small
               >zeigt wieder seine eigenen Animationen,
@@ -288,6 +304,47 @@
         </div>
       </div>
       <div class="dlgbtns"><button class="primary" data-close>Schließen</button></div>
+    </dialog>
+
+    <dialog id="saveDlg" aria-labelledby="saveTitle">
+      <h2 id="saveTitle">
+        <i class="ic i-mingcute-upload-2-line" aria-hidden="true"></i> Aufs Badge speichern
+      </h2>
+      <form id="saveForm" novalidate>
+        <label for="progName">Wie soll dein Programm auf dem Badge heißen?</label>
+        <input type="text" id="progName" maxlength="24" autocomplete="off" list="progNames" />
+        <datalist id="progNames"></datalist>
+        <p class="hint" id="progNameHint"></p>
+        <div class="dlgbtns">
+          <button type="button" data-close>Abbrechen</button>
+          <button type="submit" class="primary">
+            <i class="ic i-mingcute-upload-2-line" aria-hidden="true"></i> Speichern
+          </button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="progsDlg" aria-labelledby="progsTitle">
+      <h2 id="progsTitle">
+        <i class="ic i-mingcute-folder-open-line" aria-hidden="true"></i> Programme auf dem Badge
+      </h2>
+      <p class="hint" id="progsState"></p>
+      <ul class="proglist" id="progList"></ul>
+      <div class="dlgbtns">
+        <button class="danger" id="progsClear" hidden>
+          <i class="ic i-mingcute-delete-2-line" aria-hidden="true"></i> Alle löschen …
+        </button>
+        <button class="primary" data-close>Schließen</button>
+      </div>
+    </dialog>
+
+    <dialog id="confirmDlg" aria-labelledby="confirmTitle">
+      <h2 id="confirmTitle"></h2>
+      <p id="confirmText"></p>
+      <div class="dlgbtns">
+        <button class="primary" id="confirmNo"></button>
+        <button class="danger" id="confirmYes"></button>
+      </div>
     </dialog>
 
     <dialog id="profileDlg">
@@ -324,7 +381,8 @@
 
     <footer class="hint">
       Python läuft hier im Browser (Skulpt), das Bild geht per USB oder Bluetooth live auf dein
-      Badge. Die Befehle sind nah an MicroPython. Ein Projekt des
+      Badge. Mit „Aufs Badge“ läuft dein Programm mit MicroPython direkt auf dem Badge, auch ohne
+      Computer. Ein Projekt des
       <a href="https://c3fl.de/">Chaos Computer Club Flensburg e.&nbsp;V.</a>, Quellcode:
       <a href="https://github.com/chaostreff-flensburg/badge-schwammintelligenz"
         >github.com/chaostreff-flensburg/badge-schwammintelligenz</a
