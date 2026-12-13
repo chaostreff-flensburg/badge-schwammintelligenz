@@ -9,8 +9,9 @@
 //   * Badges in Reichweite synchronisieren Modus, Tempo, Helligkeit und Phase
 //     über BLE-Advertising. Ein Tastendruck löst eine Welle auf allen aus.
 //   * Modus code: ein Python-Programm von der Programmieren-Seite läuft auf dem Badge
-//     (MicroPython in einem eigenen Task, siehe badge_python.c). Es liegt als /prog.py im
-//     Flash-Dateisystem (LittleFS) und startet nach dem Einschalten wieder, wenn es zuletzt lief.
+//     (MicroPython in einem eigenen Task, siehe badge_python.c). Programme liegen mit Namen als
+//     /p/<Name>.py im Flash-Dateisystem (LittleFS). Das aktive startet nach dem Einschalten
+//     wieder, wenn es zuletzt lief.
 //
 // Kommandos (Serial 115200 oder BLE RX, eine Zeile pro Kommando):
 //   mode <0-7|neurons|pulse|cortex|radar|text|test|remote|code>   Modus wählen
@@ -19,7 +20,7 @@
 //                             schneller und heller je näher (Signalstärke der Werbepakete)
 //                      test: Löt-Test, füllt jede Zeile LED für LED, dann aus, nächste Zeile;
 //                      danach dasselbe mit den Spalten. So läuft jeder GPIO als Kathode und Anode.
-//                      code: eigenes Python-Programm (/prog.py), "err mode no program" wenn keins da ist
+//                      code: aktives Python-Programm, "err mode no program" wenn keins da ist
 //   text <Text>        Laufschrift setzen (ASCII, Umlaute werden ersetzt)
 //   name <Name>        BLE-Anzeigename (max. 20 Zeichen), Standard Schwammhirn-<ID>
 //   tsize <1-5>        Schriftgröße der Laufschrift (Leinwand-Pixel pro Font-Pixel)
@@ -34,14 +35,22 @@
 //   status             Zustand ausgeben
 //   version            Firmware- und Protokollversion ausgeben: "version fw=<x.y.z> proto=<n>"
 //   peers              Badges in Reichweite mit Signalstärke auflisten
-//   prog begin <bytes>         Upload eines Python-Programms beginnen (1..16384 Bytes)
+//   Programme haben einen Namen (1..24 Bytes UTF-8, ohne Schrägstriche und Steuerzeichen, höchstens
+//   32 Programme). [name] steht immer am Ende und darf Leerzeichen enthalten; fehlt er, ist das
+//   aktive Programm gemeint (das zuletzt gespeicherte oder gestartete, läuft im Modus code).
+//   prog begin <bytes> [name]  Upload beginnen (1..16384 Bytes), ein Programm gleichen Namens wird ersetzt
 //   prog data <offset> <hex>   Stück des Programms, höchstens 128 Bytes, Offset muss passen
-//   prog end <crc32>           Upload abschließen (CRC-32 als 8 Hex-Zeichen), speichern und starten
-//   prog run | stop            Programm starten (Modus code) oder anhalten
+//   prog end <crc32>           Upload abschließen (CRC-32 als 8 Hex-Zeichen), speichern, aktiv machen
+//                              und starten: "ok prog saved <bytes> <crc> <name>"
+//   prog run [name]            Programm aktiv machen und starten (Modus code): "ok prog run <name>"
+//   prog stop                  Programm anhalten
 //   prog press                 Tastendruck für button() (ohne Antwort)
-//   prog get                   Programm auslesen: "prog src <offset> <hex>", dann "prog src end <bytes> <crc>"
-//   prog del                   Programm löschen
-//   prog info                  Größe, CRC, Zustand und freier Speicher
+//   prog get [name]            Programm auslesen: "prog src <offset> <hex>", dann "prog src end <bytes> <crc>"
+//   prog list                  Je Programm "prog item <bytes> <*|-> <name>" (* = aktiv),
+//                              dann "prog list end <anzahl> <freie Bytes>"
+//   prog del [name]            Programm löschen: "ok prog del <name>"
+//   prog clear                 Alle Programme löschen: "ok prog clear <anzahl>"
+//   prog info                  Aktives Programm: Größe, CRC, Zustand, freier Speicher, Anzahl, Name
 //   Das laufende Programm meldet "prog out <text>", "prog err <zeile> <Typ>: <meldung>",
 //   "prog done" und "prog stopped".
 
@@ -55,6 +64,7 @@
 #include <esp_mac.h>
 #include <esp_random.h>
 #include <math.h>
+#include <functional>
 
 #include "led_map.h"
 #include "font5x7.h"
@@ -560,15 +570,20 @@ void reply(const String& s)
 // ---------------------------------------------------------------------------
 // Python-Programm (Modus code): Speicher in LittleFS, Start/Stopp, Upload
 // ---------------------------------------------------------------------------
-const char* const PROG_PATH = "/prog.py";
+const char* const PROG_DIR = "/p";
 const char* const PROG_TMP = "/prog.tmp";
+const char* const PROG_LEGACY = "/prog.py"; // einzelnes Programm der ersten 1.2.0-Testversionen
+const int PROG_NAME_MAX = 24;               // Bytes; Pfad /littlefs/p/<Name>.py bleibt unter 64
+const int PROG_MAX_COUNT = 32;
 bool fsOk = false;
 bool progCrashed = false; // Programm lief beim letzten Absturz, Autostart wurde ausgelassen
+char activeProg[PROG_NAME_MAX + 1] = ""; // Name des aktiven Programms, in den Preferences unter "prog"
 
 struct Upload
 {
   bool active = false;
   File file;
+  String name;
   uint32_t expected = 0, offset = 0, crc = 0xFFFFFFFF, lastAt = 0;
 } upload;
 
@@ -578,6 +593,7 @@ struct ProgDump // "prog get" streamt aus loop(), damit BLE-Notifies nicht im BL
   File file;
   uint32_t offset = 0, crc = 0xFFFFFFFF;
 } progDump;
+bool progListPending = false; // "prog list" antwortet aus loop(), aus demselben Grund
 
 // CRC-32 (IEEE, wie zlib), fortlaufend: Start mit 0xFFFFFFFF, am Ende ~crc
 uint32_t crc32Update(uint32_t crc, const uint8_t* data, size_t len)
@@ -597,13 +613,72 @@ String crcHex(uint32_t crc)
   return buf;
 }
 
-bool programExists() { return fsOk && LittleFS.exists(PROG_PATH); }
+String programPath(const String& name) { return String(PROG_DIR) + "/" + name + ".py"; }
 
-// Liest /prog.py, gibt Größe und CRC zurück; false, wenn es keins gibt
+// Erlaubt: 1..24 Bytes, keine Pfadzeichen, keine Steuerzeichen, kein Leerraum am Rand
+bool validProgramName(const String& name)
+{
+  if (name.isEmpty() || name.length() > PROG_NAME_MAX || name == "." || name == "..") return false;
+  if (name[0] == ' ' || name[name.length() - 1] == ' ') return false;
+  for (size_t i = 0; i < name.length(); ++i)
+  {
+    uint8_t c = name[i];
+    if (c < 0x20 || c == 0x7f || c == '/' || c == '\\') return false;
+  }
+  return true;
+}
+
+bool programExists(const String& name) { return fsOk && validProgramName(name) && LittleFS.exists(programPath(name)); }
+bool programExists() { return programExists(String(activeProg)); }
+
+void setActiveProgram(const String& name)
+{
+  if (name == activeProg) return;
+  strlcpy(activeProg, name.c_str(), sizeof(activeProg));
+  prefs.putString("prog", activeProg);
+}
+
+// Ruft fn(Name ohne .py, Größe) für jedes gespeicherte Programm auf, gibt die Anzahl zurück
+int forEachProgram(const std::function<void(const String&, uint32_t)>& fn)
+{
+  if (!fsOk) return 0;
+  File dir = LittleFS.open(PROG_DIR);
+  if (!dir || !dir.isDirectory()) return 0;
+  int count = 0;
+  for (File f = dir.openNextFile(); f; f = dir.openNextFile())
+  {
+    String name = f.name();
+    int slash = name.lastIndexOf('/');
+    if (slash >= 0) name = name.substring(slash + 1);
+    if (f.isDirectory() || !name.endsWith(".py")) continue;
+    name.remove(name.length() - 3);
+    ++count;
+    fn(name, (uint32_t)f.size());
+  }
+  return count;
+}
+
+int programCount() { return forEachProgram([](const String&, uint32_t) {}); }
+
+// Ordner anlegen, /prog.py älterer Testversionen als "Programm" übernehmen (nach prefs.begin())
+void setupProgramStore()
+{
+  if (!fsOk) return;
+  if (!LittleFS.exists(PROG_DIR)) LittleFS.mkdir(PROG_DIR);
+  LittleFS.remove(PROG_TMP);
+  if (LittleFS.exists(PROG_LEGACY))
+  {
+    String name = "Programm";
+    if (LittleFS.exists(programPath(name))) LittleFS.remove(programPath(name));
+    if (LittleFS.rename(PROG_LEGACY, programPath(name)) && !activeProg[0]) setActiveProgram(name);
+  }
+}
+
+// Liest das aktive Programm, gibt Größe und CRC zurück; false, wenn es keins gibt
 bool programInfo(uint32_t& size, uint32_t& crc)
 {
   if (!programExists()) return false;
-  File f = LittleFS.open(PROG_PATH, "r");
+  File f = LittleFS.open(programPath(activeProg), "r");
   if (!f) return false;
   size = f.size();
   crc = 0xFFFFFFFF;
@@ -628,11 +703,11 @@ const char* programState()
   }
 }
 
-// Startet /prog.py von vorn und schaltet auf Modus code
+// Startet das aktive Programm von vorn und schaltet auf Modus code
 bool startProgram()
 {
   if (!programExists()) return false;
-  File f = LittleFS.open(PROG_PATH, "r");
+  File f = LittleFS.open(programPath(activeProg), "r");
   if (!f) return false;
   size_t len = f.size();
   char* src = (char*)malloc(len + 1);
@@ -662,6 +737,12 @@ void abortUpload()
   upload.active = false;
 }
 
+void stopDump()
+{
+  if (progDump.active) progDump.file.close();
+  progDump.active = false;
+}
+
 void handleProg(String arg)
 {
   arg.trim();
@@ -674,15 +755,27 @@ void handleProg(String arg)
   if (sub == "press") { bp_press(); return; } // keine Antwort, sonst Flut
   if (!fsOk) { reply("err prog fs"); return; }
 
+  // [name] am Ende, sonst das aktive Programm
+  auto nameArg = [](const String& text) { return text.isEmpty() ? String(activeProg) : text; };
+
   if (sub == "begin")
   {
-    long bytes = rest.toInt();
+    int sp2 = rest.indexOf(' ');
+    long bytes = rest.substring(0, sp2 < 0 ? rest.length() : sp2).toInt();
+    String name = sp2 < 0 ? String(activeProg) : rest.substring(sp2 + 1);
+    name.trim();
+    if (name.isEmpty()) name = "Programm";
+    if (!validProgramName(name)) { reply("err prog name"); return; }
     if (bytes < 1 || bytes > BP_MAX_SOURCE) { reply("err prog size"); return; }
+    bool replaces = LittleFS.exists(programPath(name));
+    if (!replaces && programCount() >= PROG_MAX_COUNT) { reply("err prog full"); return; }
+    if (LittleFS.totalBytes() - LittleFS.usedBytes() < (size_t)bytes + 8192 && !replaces) { reply("err prog full"); return; }
     abortUpload();
     if (st.mode == CODE) bp_stop();
     upload.file = LittleFS.open(PROG_TMP, "w");
     if (!upload.file) { reply("err prog fs"); return; }
     upload.active = true;
+    upload.name = name;
     upload.expected = bytes;
     upload.offset = 0;
     upload.crc = 0xFFFFFFFF;
@@ -721,18 +814,25 @@ void handleProg(String arg)
     uint32_t crc = ~upload.crc;
     if (upload.offset != upload.expected) { LittleFS.remove(PROG_TMP); reply("err prog size"); return; }
     if (!rest.equalsIgnoreCase(crcHex(crc))) { LittleFS.remove(PROG_TMP); reply("err prog crc"); return; }
-    LittleFS.remove(PROG_PATH);
-    if (!LittleFS.rename(PROG_TMP, PROG_PATH)) { reply("err prog fs"); return; }
+    String path = programPath(upload.name);
+    if (st.mode == CODE) bp_stop();
+    LittleFS.remove(path);
+    if (!LittleFS.rename(PROG_TMP, path)) { reply("err prog fs"); return; }
+    setActiveProgram(upload.name);
     progCrashed = false;
     startProgram();
     markDirty(); // Modus code merken
-    reply(String("ok prog saved ") + upload.offset + " " + crcHex(crc));
+    reply(String("ok prog saved ") + upload.offset + " " + crcHex(crc) + " " + upload.name);
   }
   else if (sub == "run")
   {
+    String name = nameArg(rest);
+    if (!programExists(name)) { reply("err prog none"); return; }
+    if (st.mode == CODE) bp_stop();
+    setActiveProgram(name);
     if (!startProgram()) { reply("err prog none"); return; }
     markDirty();
-    reply("ok prog run");
+    reply("ok prog run " + name);
   }
   else if (sub == "stop")
   {
@@ -741,29 +841,55 @@ void handleProg(String arg)
   }
   else if (sub == "get")
   {
-    if (progDump.active) progDump.file.close();
-    progDump.active = false;
-    if (!programExists()) { reply("err prog none"); return; }
-    progDump.file = LittleFS.open(PROG_PATH, "r");
+    stopDump();
+    String name = nameArg(rest);
+    if (!programExists(name)) { reply("err prog none"); return; }
+    progDump.file = LittleFS.open(programPath(name), "r");
     if (!progDump.file) { reply("err prog fs"); return; }
     progDump.offset = 0;
     progDump.crc = 0xFFFFFFFF;
     progDump.active = true;
   }
+  else if (sub == "list")
+  {
+    progListPending = true;
+  }
   else if (sub == "del")
   {
+    String name = nameArg(rest);
+    if (!programExists(name)) { reply("err prog none"); return; }
+    bool active = name == activeProg;
+    if (active) bp_stop();
+    stopDump();
+    LittleFS.remove(programPath(name));
+    if (active)
+    {
+      setActiveProgram("");
+      progCrashed = false;
+      if (st.mode == CODE) setMode(NEURONS);
+    }
+    reply("ok prog del " + name);
+  }
+  else if (sub == "clear")
+  {
     bp_stop();
-    LittleFS.remove(PROG_PATH);
+    abortUpload();
+    stopDump();
+    String names[PROG_MAX_COUNT + 8];
+    int count = 0;
+    forEachProgram([&](const String& name, uint32_t) { if (count < PROG_MAX_COUNT + 8) names[count++] = name; });
+    for (int i = 0; i < count; ++i) LittleFS.remove(programPath(names[i]));
+    setActiveProgram("");
     progCrashed = false;
     if (st.mode == CODE) setMode(NEURONS);
-    reply("ok prog del");
+    reply(String("ok prog clear ") + count);
   }
   else if (sub == "info")
   {
     uint32_t size = 0, crc = 0;
     bool has = programInfo(size, crc);
     reply(String("prog info size=") + size + " crc=" + (has ? crcHex(crc) : String("-")) + " state=" + programState() +
-          " heap=" + bp_heap_free() + " sys=" + ESP.getFreeHeap());
+          " heap=" + bp_heap_free() + " sys=" + ESP.getFreeHeap() + " count=" + programCount() + " name=" + activeProg);
   }
   else reply("err prog unknown: " + sub);
 }
@@ -772,6 +898,14 @@ void handleProg(String arg)
 void serviceProgram()
 {
   if (upload.active && millis() - upload.lastAt > 5000) abortUpload();
+
+  if (progListPending)
+  {
+    progListPending = false;
+    int count = forEachProgram([](const String& name, uint32_t size)
+                               { reply(String("prog item ") + size + (name == activeProg ? " * " : " - ") + name); });
+    reply(String("prog list end ") + count + " " + (LittleFS.totalBytes() - LittleFS.usedBytes()));
+  }
 
   for (int lines = 0; progDump.active && lines < 4; ++lines)
   {
@@ -1064,6 +1198,8 @@ void loadSettings()
 {
   prefs.begin("hirn");
   st.mode = (Mode)prefs.getUChar("mode", NEURONS);
+  prefs.getString("prog", activeProg, sizeof(activeProg));
+  setupProgramStore();
   if (st.mode == CODE ? !programExists() : st.mode >= TEST) st.mode = NEURONS;
   st.speed = prefs.getUChar("speed", 4);
   st.brightness = constrain(prefs.getUChar("bright", 15), 1, 15);

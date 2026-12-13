@@ -98,8 +98,9 @@ findet die Bibliothek von selbst.
   Programm zählt er zusätzlich als `button()`. Alle drei Taster liegen auf demselben Eingang.
 - Python auf dem Badge: MicroPython (Embed-Port, in `lib/micropython_embed`) läuft in einem
   eigenen FreeRTOS-Task mit 48 KB GC-Heap (`firmware/badge_python.c`, Module `schwamm`, `time`
-  und `random` in `firmware/badge_python_modules.c`). Das Programm liegt als `/prog.py` im
-  LittleFS-Dateisystem der `spiffs`-Partition. Neu erzeugen mit
+  und `random` in `firmware/badge_python_modules.c`). Programme liegen mit Namen als
+  `/p/<Name>.py` im LittleFS-Dateisystem der `spiffs`-Partition, der Name des aktiven Programms
+  steht in den Preferences. Neu erzeugen mit
   `tools/build_micropython.sh <MicroPython-Checkout>`, Details in `lib/micropython_embed/UPSTREAM.md`.
   Die Konfiguration steht in `lib/micropython_embed/src/mpconfigport.h`.
 - Host-Test ohne Hardware: `tools/mpy_host/run_lessons.sh` baut den Interpreter für den PC und
@@ -147,15 +148,20 @@ Eine Zeile pro Kommando, Antwort beginnt mit `ok` oder `err`.
 | `peers` | Badges in Reichweite mit ID, Signalstärke, Nähe und Alter des letzten Pakets auflisten |
 | `status` | Zustand ausgeben: Modus, Tempo, Helligkeit, Schriftlayout, Text, Sync, Generation, ID, Badges in Reichweite, Name |
 | `version` | Firmware- und Protokollversion ausgeben, z. B. `version fw=1.1.0 proto=2`. Firmware vor 1.1.0 antwortet `err unknown: version` (Protokoll 1) |
-| `prog begin <Bytes>` | Upload eines Python-Programms beginnen (1–16384 Bytes), hält ein laufendes Programm an. Antwort `ok prog begin <Bytes>` |
+| `prog begin <Bytes> [Name]` | Upload eines Python-Programms beginnen (1–16384 Bytes), hält ein laufendes Programm an. Ein Programm gleichen Namens wird beim Abschluss ersetzt. Antwort `ok prog begin <Bytes>`, sonst `err prog name` (ungültiger Name), `err prog size`, `err prog full` (mehr als 32 Programme oder Speicher voll) |
 | `prog data <Offset> <Hex>` | ein Stück des Programms, höchstens 128 Bytes (256 Hex-Zeichen). Antwort `ok prog data <neuer Offset>`, bei falschem Offset `err prog offset <erwartet>` |
-| `prog end <CRC-32>` | Upload abschließen (CRC-32 wie zlib, 8 Hex-Zeichen), als `/prog.py` speichern und im Modus `code` starten. Antwort `ok prog saved <Bytes> <CRC>`. Kommt 5 s lang nichts, wird der Upload verworfen |
-| `prog run` / `prog stop` | Programm von vorn starten oder anhalten |
+| `prog end <CRC-32>` | Upload abschließen (CRC-32 wie zlib, 8 Hex-Zeichen), als `/p/<Name>.py` speichern, zum aktiven Programm machen und im Modus `code` starten. Antwort `ok prog saved <Bytes> <CRC> <Name>`. Kommt 5 s lang nichts, wird der Upload verworfen |
+| `prog run [Name]` / `prog stop` | Programm aktiv machen und von vorn starten (`ok prog run <Name>`) oder anhalten |
 | `prog press` | Tastendruck für `button()` (ohne Antwort) |
-| `prog get` | Programm auslesen: Zeilen `prog src <Offset> <Hex>`, dann `prog src end <Bytes> <CRC>` |
-| `prog del` | Programm löschen, im Modus `code` zurück zu `neurons` |
-| `prog info` | `prog info size=… crc=… state=none\|idle\|running\|done\|error\|stopped\|crashed heap=… sys=…` (freier Speicher von MicroPython und System) |
+| `prog get [Name]` | Programm auslesen: Zeilen `prog src <Offset> <Hex>`, dann `prog src end <Bytes> <CRC>` |
+| `prog list` | je Programm `prog item <Bytes> <*\|-> <Name>` (`*` = aktiv), dann `prog list end <Anzahl> <freie Bytes>` |
+| `prog del [Name]` | Programm löschen (`ok prog del <Name>`); war es das aktive, im Modus `code` zurück zu `neurons` |
+| `prog clear` | alle Programme löschen, Antwort `ok prog clear <Anzahl>` |
+| `prog info` | aktives Programm: `prog info size=… crc=… state=none\|idle\|running\|done\|error\|stopped\|crashed heap=… sys=… count=<Programme> name=<Name>` (freier Speicher von MicroPython und System) |
 
+Programmnamen sind 1–24 Bytes UTF-8 ohne `/`, `\` und Steuerzeichen, ohne Leerzeichen am Rand,
+dürfen innen aber Leerzeichen enthalten; `[Name]` steht deshalb immer am Ende. Ohne Namen ist das
+aktive Programm gemeint, das zuletzt gespeicherte oder gestartete. Es läuft im Modus `code`.
 Das laufende Programm meldet sich mit `prog out <Text>` (eine Zeile von `print()`),
 `prog err <Zeile> <Typ>: <Meldung>`, `prog done` und `prog stopped`. `status` endet mit
 `prog=<Zustand>`. Ist das Badge mit laufendem Programm abgestürzt (Watchdog, Panic), startet es

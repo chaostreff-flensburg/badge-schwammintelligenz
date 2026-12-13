@@ -29,6 +29,7 @@
       items:
         - highlight: '**Programme aufs Badge:** Auf der Programmieren-Seite schickt „Aufs Badge“ dein Python-Programm auf das Badge. Es läuft dann auch ohne Computer weiter.'
         - Lang drücken führt jetzt auch zu deinem eigenen Programm (Modus „Eigenes Programm“).
+        - Auf dem Badge passen mehrere Programme mit eigenem Namen. Auf der Programmieren-Seite siehst du sie, startest sie und kannst sie wieder löschen.
 
 - version: '1.1.0'
   date: 2026-12-13
