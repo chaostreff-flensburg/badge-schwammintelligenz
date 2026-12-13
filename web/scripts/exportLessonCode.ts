@@ -1,7 +1,7 @@
 /**
  * Writes the code of every lesson (example, solution, starter) as `.py` files for the host test
  * harness of the badge interpreter (`tools/mpy_host/run_lessons.sh`).
- * Usage: `npm run export-lessons -- <output dir>`; also prints the browser's `PATH` to compare.
+ * Usage: `pnpm run export-lessons <output dir>`; also prints the browser's `PATH` to compare.
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';

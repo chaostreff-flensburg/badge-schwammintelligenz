@@ -11,7 +11,7 @@ OUT="$HOST/out"
 make -s -C "$HOST" >/dev/null
 mkdir -p "$OUT"
 find "$OUT" -name '*.py' -delete
-(cd "$ROOT/web" && npm run -s export-lessons -- "$OUT")
+(cd "$ROOT/web" && pnpm run -s export-lessons -- "$OUT")
 
 failed=0
 total=0

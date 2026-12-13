@@ -10,9 +10,9 @@ PORT=4174
 qrencode -t SVG -l M -m 0 --svg-path -o web/src/assets/bon/qr.svg 'https://schwammhirn.c3fl.de/'
 
 cd web
-npm run build >/dev/null
+pnpm run build >/dev/null
 # Die gebaute Seite lädt ihr Skript als Modul aus /assets/, das geht nicht über file://.
-npx vite preview --port "$PORT" --strictPort >/dev/null 2>&1 &
+pnpm exec vite preview --port "$PORT" --strictPort >/dev/null 2>&1 &
 SERVER=$!
 trap 'kill "$SERVER"' EXIT
 until curl -fs -o /dev/null "http://localhost:$PORT/bon.html"; do sleep 0.2; done

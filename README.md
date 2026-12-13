@@ -172,7 +172,7 @@ Neustarts erhalten.
 
 ### Web-Steuerung
 
-Unter https://schwammhirn.c3fl.de/ oder lokal mit `npm run dev` (siehe „Web-Entwicklung“).
+Unter https://schwammhirn.c3fl.de/ oder lokal mit `pnpm dev` (siehe „Web-Entwicklung“).
 „Per Bluetooth verbinden“ oder „Per USB verbinden“ drücken, dann Modi, Text, Regler und Umbenennen.
 Zeigt live das Bild des Badges (über USB ab Firmware 1.1.0), im Modus
 „Malen“ lassen sich LEDs antippen. Ohne Verbindung läuft dieselbe Animation als Simulation
@@ -266,15 +266,15 @@ Export-Skript brechen ab, wenn der Changelog fehlerhaft ist oder nicht zu `versi
 ### Web-Entwicklung
 
 Die Seiten sind ein Vite-Projekt in `web/` (TypeScript 7 strict, SCSS, Icons aus MingCute über
-UnoCSS, nur die benutzten Icons landen im Build). Node 22 oder neuer:
+UnoCSS, nur die benutzten Icons landen im Build). Node 22 oder neuer und pnpm:
 
 ```sh
 cd web
-npm install
-npm run dev        # Entwicklungsserver auf http://localhost:5173
-npm run build      # Typprüfung, dann statische Dateien nach web/dist/
-npm run lint       # Oxlint (typbewusst)
-npm run format     # Oxfmt
+pnpm install
+pnpm dev        # Entwicklungsserver auf http://localhost:5173
+pnpm build      # Typprüfung, dann statische Dateien nach web/dist/
+pnpm lint       # Oxlint (typbewusst)
+pnpm format     # Oxfmt
 ```
 
 Icons immer mit vollem Klassennamen schreiben, zum Beispiel `icon('i-mingcute-play-line')`,
