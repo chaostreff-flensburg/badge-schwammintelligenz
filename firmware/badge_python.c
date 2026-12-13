@@ -4,7 +4,7 @@
 // GC-Heap neu an und räumt danach wieder ab. Ausgaben und Statusmeldungen gehen als fertige
 // "prog …"-Zeilen in eine Warteschlange, die loop() in firmware.ino leert.
 // Mit -DBP_HOST (tools/mpy_host) läuft alles direkt im Aufrufer, Meldungen gehen nach stdout.
-#include "micropython_embed.h" // zuerst: damit erkennen Arduino IDE und PlatformIO die Bibliothek
+#include "micropython_embed.h" // zuerst: damit erkennt PlatformIO die Bibliothek
 
 #include <string.h>
 #include <stdio.h>

@@ -81,11 +81,10 @@ einer Seite. Badge per USB anstecken, „Firmware flashen“ klicken, Port wähl
 Bluetooth verbinden und steuern. Keine Installation nötig, Chrome oder Edge am Desktop reicht
 (zum Steuern auch Chrome auf Android, auf dem iPhone der Browser „Bluefy“).
 
-**Zum Mitentwickeln:** Bauen wahlweise mit der Arduino IDE (Board „Waveshare ESP32-C3-Zero“,
-Bibliothek NimBLE-Arduino 2.x) oder mit PlatformIO im Repo-Root: `pio run -t upload`.
-In der Arduino IDE zusätzlich `lib/micropython_embed` in den Ordner `libraries/` des Sketchbooks
-kopieren oder verlinken (`ln -s "$PWD/lib/micropython_embed" ~/Arduino/libraries/`); PlatformIO
-findet die Bibliothek von selbst.
+**Zum Mitentwickeln:** Bauen mit PlatformIO im Repo-Root: `pio run -t upload`. Der erste Build
+holt MicroPython als Submodul (`third_party/micropython`) und erzeugt daraus
+`lib/micropython_embed`; dafür werden `git`, `make`, `python3` und `gcc` gebraucht. Beim Klonen
+kann man das Submodul gleich mitnehmen: `git clone --recurse-submodules --shallow-submodules …`.
 
 - `firmware/led_map.h` wird von `tools/gen_led_map.py` aus `pcb/pcb.kicad_pcb` erzeugt
   (Pin-Paar, Position und Hirnareal jeder LED, die Areale aus den Beschriftungen auf
@@ -100,8 +99,9 @@ findet die Bibliothek von selbst.
   eigenen FreeRTOS-Task mit 48 KB GC-Heap (`firmware/badge_python.c`, Module `schwamm`, `time`
   und `random` in `firmware/badge_python_modules.c`). Programme liegen mit Namen als
   `/p/<Name>.py` im LittleFS-Dateisystem der `spiffs`-Partition, der Name des aktiven Programms
-  steht in den Preferences. Neu erzeugen mit
-  `tools/build_micropython.sh <MicroPython-Checkout>`, Details in `lib/micropython_embed/UPSTREAM.md`.
+  steht in den Preferences. Der Embed-Port wird vor jedem
+  Build aus dem Submodul `third_party/micropython` erzeugt (`tools/build_micropython.sh`, nur
+  wenn sich etwas geändert hat), Details in `lib/micropython_embed/UPSTREAM.md`.
   Die Konfiguration steht in `lib/micropython_embed/src/mpconfigport.h`.
 - Host-Test ohne Hardware: `tools/mpy_host/run_lessons.sh` baut den Interpreter für den PC und
   lässt den Code aller Level durchlaufen (mit künstlicher Uhr, `sleep` dauert keine Zeit). Es

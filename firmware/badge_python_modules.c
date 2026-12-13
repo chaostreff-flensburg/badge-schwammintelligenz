@@ -4,7 +4,7 @@
 // Argumente, Standardwerte, Begrenzungen und Fehlertexte), damit ein Programm im Browser und auf
 // dem Badge dasselbe tut. Die Module werden nach jedem mp_embed_init zur Laufzeit angelegt und
 // brauchen deshalb keine Einträge in den generierten qstr-Tabellen.
-#include "micropython_embed.h" // zuerst: damit erkennen Arduino IDE und PlatformIO die Bibliothek
+#include "micropython_embed.h" // zuerst: damit erkennt PlatformIO die Bibliothek
 
 #include <math.h>
 #include <string.h>
