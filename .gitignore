@@ -63,3 +63,8 @@ compile_commands.json
 # Betriebssystem
 .DS_Store
 Thumbs.db
+
+# Host-Testprogramm des Python-Interpreters
+tools/mpy_host/build/
+tools/mpy_host/mpy_host
+tools/mpy_host/out/

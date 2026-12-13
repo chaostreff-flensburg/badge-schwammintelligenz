@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Erzeugt firmware/led_map.h und web/src/shared/ledMap.ts aus pcb/pcb.kicad_pcb.
+"""Erzeugt firmware/led_map.h, web/src/shared/ledMap.ts und tools/mpy_host/board_host.h aus pcb/pcb.kicad_pcb.
 
 Pro LED: Index der Anoden-Spalte (Col), Index der Kathoden-Zeile (Row) und
 die Position auf der Platine, normiert auf 0..255 über die Platinenkontur.
@@ -131,7 +131,7 @@ def main():
         f"  {{{col:2d}, {row:2d}, {norm(x, x0, w):3d}, {norm(y, y0, h):3d}, {led_area[i]}}}, // {ref}\n"
         for i, (ref, _, col, row, x, y) in enumerate(leds)
     )
-    areas_h = "".join(f"  {{{norm(x, x0, w):3d}, {norm(y, y0, h):3d}}}, // {name}\n" for name, x, y in areas)
+    areas_h = "".join(f"  {{{norm(x, x0, w):3d}, {norm(y, y0, h):3d}, \"{name}\"}},\n" for name, x, y in areas)
     (ROOT / "firmware" / "led_map.h").write_text(
         "// Generiert von tools/gen_led_map.py aus pcb/pcb.kicad_pcb. Nicht von Hand ändern.\n"
         "#pragma once\n#include <stdint.h>\n\n"
@@ -147,8 +147,24 @@ def main():
         "};\n\n"
         f"constexpr Led LEDS[LED_COUNT] = {{\n{rows_h}}};\n\n"
         f"constexpr int AREA_COUNT = {len(areas)};\n"
-        "struct Area { uint8_t x, y; }; // Mittelpunkt, gleiche Normierung wie Led\n"
+        "struct Area { uint8_t x, y; const char* name; }; // Mittelpunkt, gleiche Normierung wie Led\n"
         f"constexpr Area AREAS[AREA_COUNT] = {{\n{areas_h}}};\n",
+        encoding="utf-8",
+    )
+
+    # Platinendaten für das Host-Testprogramm des Python-Interpreters (reines C)
+    font_rows = re.findall(r"\{(0x[0-9A-Fa-f]{2}(?:, 0x[0-9A-Fa-f]{2}){4})\}", (ROOT / "firmware" / "font5x7.h").read_text())
+    c_list = lambda values: ", ".join(str(v) for v in values)
+    (ROOT / "tools" / "mpy_host" / "board_host.h").write_text(
+        "// Generiert von tools/gen_led_map.py aus pcb/pcb.kicad_pcb. Nicht von Hand ändern.\n"
+        "// Platinendaten für tools/mpy_host (C statt C++ wie in firmware/led_map.h).\n"
+        "#pragma once\n#include <stdint.h>\n\n"
+        f"static const uint8_t HOST_LED_X[110] = {{{c_list(norm(x, x0, w) for *_, x, _ in leds)}}};\n"
+        f"static const uint8_t HOST_LED_Y[110] = {{{c_list(norm(y, y0, h) for *_, y in leds)}}};\n"
+        f"static const uint8_t HOST_LED_AREA[110] = {{{c_list(led_area)}}};\n"
+        f"static const char *const HOST_AREA_NAMES[] = {{{', '.join(chr(34) + name + chr(34) for name, _, _ in areas)}}};\n"
+        f"#define HOST_AREA_COUNT {len(areas)}\n"
+        "static const uint8_t HOST_FONT[59][5] = {\n" + "".join(f"  {{{r}}},\n" for r in font_rows) + "};\n",
         encoding="utf-8",
     )
 

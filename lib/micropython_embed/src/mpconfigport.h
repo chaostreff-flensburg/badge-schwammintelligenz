@@ -75,3 +75,15 @@ void badge_python_stdout(const char *str, size_t len);
 #define MICROPY_VFS                             (0)
 #define MICROPY_PY_ASYNCIO                      (0)
 #define MICROPY_HELPER_REPL                     (0)
+#define MICROPY_PY_BUILTINS_INPUT               (0) // braucht readline, es gibt keine Tastatur
+#define MICROPY_PY_IO                           (0) // open() bräuchte ein Dateisystem
+#define MICROPY_PY_UCTYPES                      (0)
+#define MICROPY_PY_BUILTINS_EXECFILE            (0)
+#define MICROPY_ENABLE_EXTERNAL_IMPORT          (0) // nur eingebaute Module (schwamm, time, random, math)
+
+// Für sys.implementation
+#define MICROPY_HW_BOARD_NAME                   "Schwammhirn-Badge"
+#define MICROPY_HW_MCU_NAME                     "ESP32-C3"
+
+// Für micropython.kbd_intr(), auf dem Badge ohne Wirkung (implementiert in badge_python.c)
+void mp_hal_set_interrupt_char(int c);
