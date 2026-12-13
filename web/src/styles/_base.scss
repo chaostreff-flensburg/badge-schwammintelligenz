@@ -1,0 +1,48 @@
+$monospace: 'JetBrains Mono Variable', ui-monospace, monospace;
+$sans: 'Jost Variable', system-ui, sans-serif;
+
+@mixin custom-properties {
+  color-scheme: dark;
+  --bg: #1a1a14;
+  --fg: #f2e9c9;
+  --dim: #8a8468;
+  --yel: #f0c419;
+  --card: #26251c;
+  --ok: #7fd67a;
+  --err: #ff7b6b;
+  --blue: #7fc8ff;
+  --lock: #4a483a;
+}
+
+:root {
+  @include custom-properties;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.hint {
+  color: var(--dim);
+}
+
+summary {
+  cursor: pointer;
+}
+
+footer {
+  margin: 24px 0 8px;
+  padding-top: 12px;
+  border-top: 1px solid #333;
+}

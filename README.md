@@ -86,7 +86,7 @@ Bibliothek NimBLE-Arduino 2.x) oder mit PlatformIO im Repo-Root: `pio run -t upl
 
 - `firmware/led_map.h` wird von `tools/gen_led_map.py` aus `pcb/pcb.kicad_pcb` erzeugt
   (Pin-Paar, Position und Hirnareal jeder LED, die Areale aus den Beschriftungen auf
-  Cmts.User). Nach Layoutänderungen neu ausführen, das Skript schreibt auch `web/led_map.js`.
+  Cmts.User). Nach Layoutänderungen neu ausführen, das Skript schreibt auch `web/src/shared/ledMap.ts`.
 - Ein Timer-Interrupt scannt die Charlieplex-Matrix mit 4 Bit Helligkeit, `loop()`
   rendert Animationen in einen Framebuffer.
 - Taster: kurz drücken löst eine Welle aus (auch auf Badges in Reichweite), lang drücken
@@ -137,16 +137,15 @@ Modus, Tempo, Helligkeit, Text, Schriftlayout und Name bleiben über Neustarts e
 
 ### Web-Steuerung
 
-Unter https://schwammhirn.c3fl.de/ oder lokal aus `web/index.html`. „Mit Badge verbinden“
-drücken, dann Modi, Text, Regler und Umbenennen. Zeigt live das Bild des Badges, im Modus
+Unter https://schwammhirn.c3fl.de/ oder lokal mit `npm run dev` (siehe „Web-Entwicklung“).
+„Mit Badge verbinden“ drücken, dann Modi, Text, Regler und Umbenennen. Zeigt live das Bild des Badges, im Modus
 „Malen“ lassen sich LEDs antippen. Ohne Verbindung läuft dieselbe Animation als Simulation
 1:1 auf der Platinenkontur, so lässt sich zum Beispiel Laufschrift vorab beurteilen.
-Web Bluetooth braucht HTTPS oder localhost, deshalb funktioniert Verbinden aus dem
-Dateisystem nur in Chrome, das `file://` als sicher behandelt.
+Web Bluetooth braucht HTTPS oder localhost, der Vite-Entwicklungsserver läuft auf localhost.
 
 ### Programmieren lernen
 
-Unter https://schwammhirn.c3fl.de/code.html (lokal `web/code.html`) programmieren Kinder ab
+Unter https://schwammhirn.c3fl.de/code programmieren Kinder ab
 etwa 11 Jahren das Schwammhirn in Python. Beim ersten Besuch fragt die Seite nach Name und
 Avatar. Dann geht es durch 15 Level in 5 Welten (LED an, Variablen, `sleep`, Schleifen, Listen,
 Zufall, Taster, Funktionen, Pythagoras, Hirnareale, Laufschrift mit dem eigenen Namen) und ein
@@ -158,7 +157,7 @@ Gamification: Ein Level öffnet sich erst, wenn das vorige geschafft ist. Pro Le
 Sterne (gelöst, ohne die Lösung anzusehen, Profi-Aufgabe), dazu XP, sieben Ränge vom
 Schwamm-Neuling zum Schwamm-Meister und zwölf Abzeichen. Ob eine Challenge gelöst ist, prüft die
 Seite automatisch. Name, Spielstand und Code stehen im localStorage des Browsers. „Abmelden“ im
-Profil löscht alles, aber erst nach Haken und Eintippen des Namens. `code.html?lehrer` öffnet
+Profil löscht alles, aber erst nach Haken und Eintippen des Namens. `code?lehrer` öffnet
 alle Level und Lösungen sofort.
 
 Rechts stehen Editor, Simulation und Ausgabe. Python läuft im Browser
@@ -181,20 +180,45 @@ zurück und zählt als `button()`. „Badge freigeben“ schaltet zurück auf `m
 | `scroll(s, speed=1)` | Text einmal durchlaufen lassen |
 | `from time import sleep, sleep_ms, ticks_ms, ticks_diff` | wie in MicroPython |
 
-Dateien: `web/code.html` (Seite), `web/code.js` (Bedienung), `web/game.js` (Profil, Sterne,
-XP, Ränge, Abzeichen), `web/lessons.js` (Level als Daten, hier Level ergänzen), `web/py.js` (Python-Laufzeit, Modul `schwamm`,
-kindgerechte Fehlermeldungen), `web/link.js` (USB/Bluetooth), `web/board.js` (Platine zeichnen,
-auch von `index.html` genutzt). Skulpt und CodeMirror 5 liegen in `web/vendor/`, damit die
+Dateien in `web/src/code/`: `main.ts` (Bedienung), `game.ts` (Profil, Sterne, XP, Ränge,
+Abzeichen), `lessons.ts` (Level als Daten, hier Level ergänzen), `python.ts` und
+`schwammModule.ts` (Python-Laufzeit, Modul `schwamm`, kindgerechte Fehlermeldungen),
+`connection.ts` (Verbinden-Dialog). Gemeinsam mit der Steuerung (`web/src/control/`) genutzt:
+`web/src/shared/badgeLink.ts` (USB/Bluetooth) und `board.ts` (Platine zeichnen). Skulpt,
+CodeMirror 5 und ESP Web Tools kommen aus npm und werden beim Build mitgebündelt, damit die
 Seite auch bei schlechtem Workshop-WLAN ohne CDN läuft.
 
-Nach Änderungen am Lernpfad `code.html#selftest` öffnen: Jede Musterlösung muss ihre Prüfung
+Nach Änderungen am Lernpfad `code#selftest` öffnen: Jede Musterlösung muss ihre Prüfung
 bestehen und jedes Beispiel fehlerfrei laufen.
 
 Firmware flashen ohne Toolchain: Button „Firmware flashen“ (ESP Web Tools, Chrome/Edge am
-Desktop). Die Binaries liegen in `web/flash/`, die Seite zeigt den Commit-Hash der Version.
+Desktop). Die Binaries liegen in `web/public/flash/`, die Seite zeigt den Commit-Hash der Version.
 Nach einer Firmware-Änderung: `pio run`, Code committen, dann `tools/export_firmware.sh` und
 die Binaries als eigenen Commit nachschieben.
 
-Deployment: Das `Dockerfile` im Repo-Root liefert `web/` per nginx aus. In Coolify eine
+### Web-Entwicklung
+
+Die Seiten sind ein Vite-Projekt in `web/` (TypeScript 7 strict, SCSS, Icons aus MingCute über
+UnoCSS, nur die benutzten Icons landen im Build). Node 22 oder neuer:
+
+```sh
+cd web
+npm install
+npm run dev        # Entwicklungsserver auf http://localhost:5173
+npm run build      # Typprüfung, dann statische Dateien nach web/dist/
+npm run lint       # Oxlint (typbewusst)
+npm run format     # Oxfmt
+```
+
+Icons immer mit vollem Klassennamen schreiben, zum Beispiel `icon('i-mingcute-play-line')`,
+sonst findet UnoCSS sie nicht. Namen: https://www.mingcute.com
+
+Der Bon für den Thermodrucker (102-mm-Rolle, liegt dem Bausatz bei) ist die Seite `web/bon.html`
+(Stil `web/src/styles/bon.scss`, `web/src/bon.ts` setzt die Seitenlänge auf die Inhaltshöhe).
+`tools/build_bon.sh` baut daraus `docs/bon/bon.pdf`.
+
+Deployment: Das `Dockerfile` im Repo-Root baut `web/` mit Node und liefert nur `web/dist/` per
+nginx aus (`nginx.conf`: eigene 404-Seite, `/code` ohne `.html`, alte `.html`-Links leiten um,
+`/assets/` 7 Tage im Cache, HTML und Firmware immer frisch). In Coolify eine
 Ressource vom Typ „Public Repository“ mit Build Pack „Dockerfile“ anlegen, Port 80, Domain
 eintragen. HTTPS macht Coolify per Let's Encrypt. Nach jedem Merge einmal redeployen.

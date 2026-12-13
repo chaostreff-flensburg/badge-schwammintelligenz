@@ -1,0 +1,38 @@
+@use 'base';
+
+body {
+  margin: 0 auto;
+  padding: 16px;
+  font: 16px/1.55 base.$sans;
+  background: var(--bg);
+  color: var(--fg);
+  max-width: 720px;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  text-align: center;
+}
+
+.not-found-icon {
+  font-size: 4rem;
+  color: var(--yel);
+}
+
+h1 {
+  margin: 8px 0;
+  font-size: 1.6rem;
+}
+
+.links {
+  justify-content: center;
+  margin-top: 16px;
+
+  a {
+    color: #111;
+    background: var(--yel);
+    padding: 10px 16px;
+    border-radius: 8px;
+    text-decoration: none;
+  }
+}

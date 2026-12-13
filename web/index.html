@@ -1,501 +1,239 @@
 <!doctype html>
 <html lang="de">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Schwammhirn</title>
-<link rel="stylesheet" href="vendor/mingcute/Mingcute.css">
-<style>
-  :root { color-scheme: dark; --bg: #1a1a14; --fg: #f2e9c9; --dim: #8a8468; --yel: #f0c419; --card: #26251c; }
-  * { box-sizing: border-box; }
-  [hidden] { display: none !important; }
-  body { margin: 0; padding: 16px; font: 15px/1.4 system-ui, sans-serif; background: var(--bg); color: var(--fg); max-width: 720px; margin-inline: auto; }
-  h1 { font-size: 1.3rem; margin: 0 0 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
-  h1 small { color: var(--dim); font-weight: normal; font-size: .85rem; }
-  h1 .navlink { margin-left: auto; font-size: .9rem; font-weight: normal; color: #111; background: var(--yel); padding: 8px 12px; border-radius: 8px; text-decoration: none; white-space: nowrap; }
-  .card { background: var(--card); border-radius: 12px; padding: 12px; margin-bottom: 12px; }
-  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-  button { font: inherit; padding: 10px 14px; min-height: 44px; border-radius: 8px; border: 1px solid #444; background: #333; color: var(--fg); cursor: pointer; }
-  button:hover { background: #3d3d3d; }
-  button.active { background: var(--yel); color: #111; border-color: var(--yel); }
-  button:disabled { opacity: .4; cursor: default; }
-  .ic { line-height: 1; vertical-align: -.125em; }
-  .ic.ic::before { color: inherit; } /* MingCute.css färbt sonst alles dunkelblau */
-  input[type=text] { font: inherit; flex: 1; min-width: 120px; padding: 10px; min-height: 44px; border-radius: 8px; border: 1px solid #444; background: #111; color: var(--fg); }
-  input[type=range] { flex: 1; min-width: 120px; accent-color: var(--yel); height: 32px; }
-  label { display: flex; align-items: center; gap: 10px; margin: 6px 0; }
-  label > span:first-child { min-width: 7.5em; }
-  label span.val { width: 3ch; text-align: right; color: var(--dim); font-variant-numeric: tabular-nums; }
-  label.check { gap: 8px; }
-  label.check input { width: 20px; height: 20px; accent-color: var(--yel); }
-  #controls .row { margin-bottom: 10px; }
-  @media (max-width: 560px) {
-    body { padding: 10px; }
-    .modes button { flex: 1 1 30%; }
-    #controls label:not(.check) { display: grid; grid-template-columns: 1fr auto; row-gap: 2px; }
-    #controls label > span:first-child { min-width: 0; grid-column: 1; grid-row: 1; }
-    #controls label span.val { grid-column: 2; grid-row: 1; }
-    #controls input[type=range] { grid-column: 1 / -1; grid-row: 2; width: 100%; }
-    label.check { display: flex; }
-  }
-  canvas { width: 100%; touch-action: none; border-radius: 12px; display: block; }
-  #log { font: 12px/1.4 ui-monospace, monospace; color: var(--dim); max-height: 120px; overflow-y: auto; white-space: pre-wrap; margin: 0; }
-  .hint { color: var(--dim); font-size: .85rem; }
-  textarea { flex: 1; min-width: 200px; font: 13px/1.5 ui-monospace, monospace; background: #111; color: var(--fg); border: 1px solid #444; border-radius: 8px; padding: 8px; resize: vertical; }
-  code { font: 13px ui-monospace, monospace; background: #111; padding: 1px 5px; border-radius: 4px; }
-  summary { color: var(--fg); }
-  table.parts { border-collapse: collapse; margin: 6px 0; }
-  table.parts th, table.parts td { text-align: left; padding: 4px 16px 4px 0; border-bottom: 1px solid #333; }
-  table.parts th { color: var(--dim); font-weight: normal; }
-  footer { margin: 24px 0 8px; padding-top: 12px; border-top: 1px solid #333; line-height: 1.6; }
-  footer a { color: var(--yel); text-decoration: none; }
-  footer a:hover { text-decoration: underline; }
-</style>
-</head>
-<body>
-<h1><i class="ic mgc_brain_line"></i> Schwammhirn <small id="state">Simulation</small><a class="navlink" href="code.html"><i class="ic mgc_code_line"></i> Programmieren lernen</a></h1>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Schwammhirn</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta
+      name="description"
+      content="Steuere das Schwammhirn, das leuchtende Gehirn-Badge vom Chaos Computer Club Flensburg e.&nbsp;V.: 110 LEDs, Lichtmodi, Laufschrift und Malen – per Bluetooth direkt im Browser."
+    />
+    <meta name="theme-color" content="#1a1a14" />
+    <link rel="canonical" href="https://schwammhirn.c3fl.de/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Schwammhirn" />
+    <meta property="og:locale" content="de_DE" />
+    <meta property="og:title" content="Schwammhirn" />
+    <meta
+      property="og:description"
+      content="Steuere das Schwammhirn, das leuchtende Gehirn-Badge vom Chaos Computer Club Flensburg e.&nbsp;V.: 110 LEDs, Lichtmodi, Laufschrift und Malen – per Bluetooth direkt im Browser."
+    />
+    <meta property="og:url" content="https://schwammhirn.c3fl.de/" />
+    <meta property="og:image" content="https://schwammhirn.c3fl.de/og-image.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="Schwammhirn – das leuchtende Gehirn-Badge vom Chaos Computer Club Flensburg e.&nbsp;V."
+    />
+  </head>
+  <body>
+    <h1>
+      <i class="ic i-mingcute-brain-line" aria-hidden="true"></i> Schwammhirn
+      <small id="state">Simulation</small
+      ><a class="navlink" href="/code"
+        ><i class="ic i-mingcute-code-line" aria-hidden="true"></i> Programmieren lernen</a
+      >
+    </h1>
 
-<div class="card row">
-  <button id="connect">Mit Badge verbinden</button>
-  <button id="pulse"><i class="ic mgc_flash_line"></i> Puls</button>
-  <button id="status" disabled>Status</button>
-  <span class="hint" id="peers"></span>
-</div>
-
-<div class="card">
-  <div class="row modes" id="modes">
-    <button data-mode="neurons">Neuronen</button>
-    <button data-mode="pulse">Wellen</button>
-    <button data-mode="cortex">Cortex</button>
-    <button data-mode="radar">Suche</button>
-    <button data-mode="text">Laufschrift</button>
-    <button data-mode="remote">Malen</button>
-    <button data-mode="test">Löt-Test</button>
-  </div>
-</div>
-
-<div class="card" id="controls">
-  <div class="row" data-modes="text">
-    <input type="text" id="text" maxlength="63" placeholder="Laufschrift…" value="SCHWAMMHIRN">
-    <button id="sendText">Senden</button>
-  </div>
-  <label data-modes="radar"><span>Nodes (Simulation)</span><input type="range" id="simNodes" min="0" max="4" value="0"><span class="val" id="simNodesVal">0</span></label>
-  <label data-modes="radar"><span>Nähe (Simulation)</span><input type="range" id="simNear" min="0" max="100" value="30"><span class="val" id="simNearVal">30</span></label>
-  <label data-modes="neurons pulse cortex text test"><span>Tempo</span><input type="range" id="speed" min="0" max="100" value="4"><span class="val" id="speedVal">4</span></label>
-  <label><span>Helligkeit</span><input type="range" id="bright" min="1" max="15" value="15"><span class="val" id="brightVal">15</span></label>
-  <label data-modes="text"><span>Schriftgröße</span><input type="range" id="tsize" min="1" max="5" value="3"><span class="val" id="tsizeVal">3</span></label>
-  <label data-modes="text"><span>Abstand oben</span><input type="range" id="ty" min="0" max="30" value="6"><span class="val" id="tyVal">6</span></label>
-</div>
-
-<div class="card">
-  <canvas id="brain" width="900"></canvas>
-  <div class="row" style="margin-top:8px">
-    <span class="hint" id="canvasHint"></span>
-    <button id="clear" hidden>Löschen</button>
-    <button id="invert" hidden>Invertieren</button>
-  </div>
-</div>
-
-<div class="card">
-  <details>
-    <summary style="cursor:pointer">Badge-Einstellungen</summary>
-    <label class="check"><input type="checkbox" id="sync" checked> Einstellungen von Badges in der Nähe übernehmen</label>
-    <p class="hint" style="margin:0 0 10px">Badges funken Modus, Tempo, Helligkeit und Schriftlayout an alle in Reichweite, die neueste Änderung gewinnt. Aus: dieses Badge behält seine Einstellungen. Pulse kommen immer an.</p>
-    <div class="row">
-      <input type="text" id="name" maxlength="20" placeholder="Anzeigename des Badges (BLE)">
-      <button id="sendName" disabled>Umbenennen</button>
+    <div class="card row">
+      <button id="connect">Mit Badge verbinden</button>
+      <button id="pulse"><i class="ic i-mingcute-flash-line" aria-hidden="true"></i> Puls</button>
+      <button id="status" disabled>Status</button>
+      <span class="hint" id="peers"></span>
     </div>
-  </details>
-</div>
 
-<div class="card" id="logCard" hidden><pre id="log"></pre></div>
-
-<div class="card">
-  <div class="row">
-    <esp-web-install-button manifest="flash/manifest.json">
-      <button slot="activate"><i class="ic mgc_download_2_line"></i> Firmware flashen</button>
-      <span slot="unsupported" class="hint">Flashen geht nur in Chrome oder Edge am Desktop (Web Serial).</span>
-      <span slot="not-allowed" class="hint">Flashen braucht HTTPS.</span>
-    </esp-web-install-button>
-    <span class="hint" id="fwVersion"></span>
-  </div>
-  <p class="hint" style="margin:8px 0 0">Badge per USB anstecken, Button drücken, Port wählen. Keine Installation nötig, die Firmware kommt aus diesem Repo-Stand.</p>
-</div>
-<script type="module" src="https://unpkg.com/esp-web-tools@10/dist/web/install-button.js?module"></script>
-<p class="hint">Ohne Verbindung läuft hier dieselbe Animation wie auf dem Badge als Simulation. Web Bluetooth läuft in Chrome/Edge auf Android, Windows, macOS und Linux. Auf dem iPhone braucht es den Browser „Bluefy“.</p>
-<div class="card">
-  <details>
-    <summary style="cursor:pointer">Terminal statt Bluetooth: Serial-Kommandos für den aktuellen Zustand</summary>
-    <p class="hint">Für Firefox, Safari oder ohne Bluetooth: Badge per USB anschließen, ein serielles Terminal mit 115200 Baud öffnen und die Zeilen einfügen. macOS/Linux: <code>screen /dev/tty.usbmodem* 115200</code>, Windows: PuTTY. Die Box folgt den Reglern oben.</p>
-    <div class="row" style="align-items:flex-start">
-      <textarea id="cmds" readonly rows="8" spellcheck="false"></textarea>
-      <button id="copyCmds">Kopieren</button>
+    <div class="card">
+      <div class="row modes" id="modes">
+        <button data-mode="neurons">Neuronen</button>
+        <button data-mode="pulse">Wellen</button>
+        <button data-mode="cortex">Cortex</button>
+        <button data-mode="radar">Suche</button>
+        <button data-mode="text">Laufschrift</button>
+        <button data-mode="remote">Malen</button>
+        <button data-mode="test">Löt-Test</button>
+      </div>
     </div>
-  </details>
-</div>
 
-<div class="card">
-  <details>
-    <summary style="cursor:pointer">Löthinweise für den Bausatz</summary>
-    <p class="hint">Die 110 LEDs sind ab Werk bestückt. Von Hand kommen nur diese Teile auf die Rückseite:</p>
-    <table class="parts">
-      <tr><th>Paketinhalt</th><th>Position</th></tr>
-      <tr><td>ESP32-C3-Zero</td><td>U1</td></tr>
-      <tr><td>Taster Alps SPEH (3×)</td><td>SW1, SW2, SW3</td></tr>
-      <tr><td>1 µF</td><td>C1</td></tr>
-      <tr><td>10 Ω (11×)</td><td>R1 bis R11</td></tr>
-      <tr><td>10 kΩ (2×)</td><td>R12, R13</td></tr>
-    </table>
-    <p class="hint">Die Positionen stehen im Bestückungsdruck auf der Rückseite. Danach Firmware flashen (Button oben) und den Modus „Löt-Test“ starten: Er füllt jede Zeile und jede Spalte LED für LED. Fehlt eine einzelne LED, ist es deren Lötstelle. Fehlt eine ganze Zeile oder Spalte, ist es der zugehörige Widerstand R1 bis R11 oder der Pin am ESP.</p>
-  </details>
-</div>
+    <div class="card" id="controls">
+      <div class="row" data-modes="text">
+        <input
+          type="text"
+          id="text"
+          maxlength="63"
+          placeholder="Laufschrift…"
+          value="SCHWAMMHIRN"
+        />
+        <button id="sendText">Senden</button>
+      </div>
+      <label data-modes="radar"
+        ><span>Nodes (Simulation)</span
+        ><input type="range" id="simNodes" min="0" max="4" value="0" /><span
+          class="val"
+          id="simNodesVal"
+          >0</span
+        ></label
+      >
+      <label data-modes="radar"
+        ><span>Nähe (Simulation)</span
+        ><input type="range" id="simNear" min="0" max="100" value="30" /><span
+          class="val"
+          id="simNearVal"
+          >30</span
+        ></label
+      >
+      <label data-modes="neurons pulse cortex text test"
+        ><span>Tempo</span><input type="range" id="speed" min="0" max="100" value="4" /><span
+          class="val"
+          id="speedVal"
+          >4</span
+        ></label
+      >
+      <label
+        ><span>Helligkeit</span><input type="range" id="bright" min="1" max="15" value="15" /><span
+          class="val"
+          id="brightVal"
+          >15</span
+        ></label
+      >
+      <label data-modes="text"
+        ><span>Schriftgröße</span><input type="range" id="tsize" min="1" max="5" value="3" /><span
+          class="val"
+          id="tsizeVal"
+          >3</span
+        ></label
+      >
+      <label data-modes="text"
+        ><span>Abstand oben</span><input type="range" id="ty" min="0" max="30" value="6" /><span
+          class="val"
+          id="tyVal"
+          >6</span
+        ></label
+      >
+    </div>
 
-<footer class="hint">
-  Das Schwammhirn-Badge entstand für das <strong>Hacks on the Beach 2026</strong> in Flensburg.
-  Ein Projekt des <a href="https://c3fl.de/">Chaos Computer Club Flensburg e.V.</a>
-  Schaltplan, Platine, Firmware und diese Seite: <a href="https://github.com/chaostreff-flensburg/badge-schwammintelligenz">github.com/chaostreff-flensburg/badge-schwammintelligenz</a>.
-</footer>
+    <div class="card">
+      <canvas id="brain" width="900"></canvas>
+      <div class="row canvas-actions">
+        <span class="hint" id="canvasHint"></span>
+        <button id="clear" hidden>Löschen</button>
+        <button id="invert" hidden>Invertieren</button>
+      </div>
+    </div>
 
-<script src="led_map.js"></script>
-<script src="board.js"></script>
-<script>
-const SERVICE = '6e400001-b5a3-f393-e0a9-e50e24dcca9e';
-const RX = '6e400002-b5a3-f393-e0a9-e50e24dcca9e';
-const TX = '6e400003-b5a3-f393-e0a9-e50e24dcca9e';
-const N = LED_XY.length;
+    <div class="card">
+      <details>
+        <summary>Badge-Einstellungen</summary>
+        <label class="check"
+          ><input type="checkbox" id="sync" checked /> Einstellungen von Badges in der Nähe
+          übernehmen</label
+        >
+        <p class="hint sync-note">
+          Badges funken Modus, Tempo, Helligkeit und Schriftlayout an alle in Reichweite, die
+          neueste Änderung gewinnt. Aus: dieses Badge behält seine Einstellungen. Pulse kommen immer
+          an.
+        </p>
+        <div class="row">
+          <input type="text" id="name" maxlength="20" placeholder="Anzeigename des Badges (BLE)" />
+          <button id="sendName" disabled>Umbenennen</button>
+        </div>
+      </details>
+    </div>
 
-const $ = id => document.getElementById(id);
-const log = s => { const el = $('log'); el.textContent += s + '\n'; el.scrollTop = el.scrollHeight; $('logCard').hidden = false; };
+    <div class="card" id="logCard" hidden><pre id="log"></pre></div>
 
-// --- Zustand (spiegelt struct State der Firmware) ---------------------------
-const st = { mode: 'neurons', speed: 4, bright: 15, text: 'SCHWAMMHIRN', tsize: 3, ty: 6 };
-let frame = new Uint8Array(N);       // was angezeigt wird (Simulation, Mirror oder gemaltes Bild)
-let painted = new Uint8Array(N);     // Bild im Modus "Malen"
-let painting = false;
-let rx = null, device = null, connected = false;
+    <div class="card">
+      <div class="row">
+        <esp-web-install-button manifest="/flash/manifest.json">
+          <button slot="activate">
+            <i class="ic i-mingcute-download-2-line" aria-hidden="true"></i> Firmware flashen
+          </button>
+          <span slot="unsupported" class="hint"
+            >Flashen geht nur in Chrome oder Edge am Desktop (Web Serial).</span
+          >
+          <span slot="not-allowed" class="hint">Flashen braucht HTTPS.</span>
+        </esp-web-install-button>
+        <span class="hint" id="fwVersion"></span>
+      </div>
+      <p class="hint flash-note">
+        Badge per USB anstecken, Button drücken, Port wählen. Keine Installation nötig, die Firmware
+        kommt aus diesem Repo-Stand.
+      </p>
+    </div>
+    <p class="hint">
+      Ohne Verbindung läuft hier dieselbe Animation wie auf dem Badge als Simulation. Web Bluetooth
+      läuft in Chrome/Edge auf Android, Windows, macOS und Linux. Auf dem iPhone braucht es den
+      Browser „Bluefy“.
+    </p>
+    <div class="card">
+      <details>
+        <summary>Terminal statt Bluetooth: Serial-Kommandos für den aktuellen Zustand</summary>
+        <p class="hint">
+          Für Firefox, Safari oder ohne Bluetooth: Badge per USB anschließen, ein serielles Terminal
+          mit 115200 Baud öffnen und die Zeilen einfügen. macOS/Linux:
+          <code>screen /dev/tty.usbmodem* 115200</code>, Windows: PuTTY. Die Box folgt den Reglern
+          oben.
+        </p>
+        <div class="row align-start">
+          <textarea id="cmds" readonly rows="8" spellcheck="false"></textarea>
+          <button id="copyCmds">Kopieren</button>
+        </div>
+      </details>
+    </div>
 
-// --- Simulation: 1:1-Port der Firmware-Animationen --------------------------
-const CW = 48, CH = 40;
-const canvas = new Uint8Array(CW * CH);
-const epoch = performance.now();
-const animTime = () => performance.now() - epoch;
-const waves = [];
+    <div class="card">
+      <details>
+        <summary>Löthinweise für den Bausatz</summary>
+        <p class="hint">
+          Die 110 LEDs sind ab Werk bestückt. Von Hand kommen nur diese Teile auf die Rückseite:
+        </p>
+        <table class="parts">
+          <tr>
+            <th>Paketinhalt</th>
+            <th>Position</th>
+          </tr>
+          <tr>
+            <td>ESP32-C3-Zero</td>
+            <td>U1</td>
+          </tr>
+          <tr>
+            <td>Taster Alps SPEH (3×)</td>
+            <td>SW1, SW2, SW3</td>
+          </tr>
+          <tr>
+            <td>1 µF</td>
+            <td>C1</td>
+          </tr>
+          <tr>
+            <td>10 Ω (11×)</td>
+            <td>R1 bis R11</td>
+          </tr>
+          <tr>
+            <td>10 kΩ (2×)</td>
+            <td>R12, R13</td>
+          </tr>
+        </table>
+        <p class="hint">
+          Die Positionen stehen im Bestückungsdruck auf der Rückseite. Danach Firmware flashen
+          (Button oben) und den Modus „Löt-Test“ starten: Er füllt jede Zeile und jede Spalte LED
+          für LED. Fehlt eine einzelne LED, ist es deren Lötstelle. Fehlt eine ganze Zeile oder
+          Spalte, ist es der zugehörige Widerstand R1 bis R11 oder der Pin am ESP.
+        </p>
+      </details>
+    </div>
 
-function canvasSet(x, y, v) {
-  if (x < 0 || y < 0 || x >= CW || y >= CH) return;
-  const i = y * CW + x;
-  if (v > canvas[i]) canvas[i] = v;
-}
-function sampleCanvas(radius) {
-  for (let i = 0; i < N; i++) {
-    const cx = (LED_XY[i][0] * CW) >> 8, cy = (LED_XY[i][1] * CH) >> 8;
-    let m = 0;
-    for (let dy = -radius; dy <= radius; dy++) for (let dx = -radius; dx <= radius; dx++) {
-      const x = cx + dx, y = cy + dy;
-      if (x >= 0 && y >= 0 && x < CW && y < CH) m = Math.max(m, canvas[y * CW + x]);
-    }
-    frame[i] = m;
-  }
-}
-function triggerWave(origin) {
-  if (waves.length >= 4) waves.shift();
-  waves.push({ start: performance.now(), origin });
-}
-function renderWaves() {
-  const now = performance.now();
-  for (let k = waves.length - 1; k >= 0; k--) {
-    const w = waves[k], age = now - w.start;
-    if (age > 1800) { waves.splice(k, 1); continue; }
-    const r = age * 0.25, fade = 1 - age / 1800, [ox, oy] = LED_XY[w.origin];
-    for (let i = 0; i < N; i++) {
-      const d = Math.hypot(LED_XY[i][0] - ox, LED_XY[i][1] - oy);
-      const kk = 1 - Math.abs(d - r) / 30;
-      if (kk <= 0) continue;
-      frame[i] = Math.max(frame[i], 255 * kk * fade);
-    }
-  }
-}
-function renderNeurons(dt) {
-  const decay = 2 + (dt >> 2);
-  for (let i = 0; i < N; i++) frame[i] = frame[i] > decay ? frame[i] - decay : 0;
-  const flashes = 1 + Math.floor(st.speed / 25);
-  for (let n = 0; n < flashes; n++) if (Math.random() * 100 < 20 + st.speed / 2) frame[(Math.random() * N) | 0] = 255;
-}
-let nextPulseAt = 0;
-function renderPulseMode(t) {
-  frame.fill(0);
-  if (performance.now() >= nextPulseAt) {
-    triggerWave(Math.floor(t / 100) % N);
-    nextPulseAt = performance.now() + 2500 - st.speed * 20;
-  }
-}
-function renderText(t) {
-  canvas.fill(0);
-  const SCALE = st.tsize, GAP = SCALE, ADV = 5 * SCALE + GAP, text = st.text;
-  if (!text.length) { sampleCanvas(0); return; }
-  const total = text.length * ADV + CW;
-  const offset = Math.floor(t * (10 + st.speed) / 400) % total;
-  const y0 = st.ty;
-  for (let ci = 0; ci < text.length; ci++) {
-    const x0 = CW + ci * ADV - offset;
-    if (x0 + 5 * SCALE < 0 || x0 >= CW) continue;
-    let ch = text.charCodeAt(ci);
-    if (ch < 32 || ch > 90) ch = 63;
-    const glyph = FONT5X7[ch - 32];
-    for (let gx = 0; gx < 5; gx++) for (let gy = 0; gy < 7; gy++) if (glyph[gx] & (1 << gy))
-      for (let dx = 0; dx < SCALE; dx++) for (let dy = 0; dy < SCALE; dy++) canvasSet(x0 + gx * SCALE + dx, y0 + gy * SCALE + dy, 255);
-  }
-  sampleCanvas(SCALE >= 3 ? 0 : 1);
-}
-// Löt-Test wie in der Firmware: Zeilen auffüllen, dunkel, nächste; danach Spalten.
-let lastTestStep = -1, testStartedAt = 0;
-function renderTest() {
-  const PINS = 11, GROUPS = 2 * PINS, STEPS = PINS;
-  if (lastTestStep < 0) testStartedAt = performance.now();
-  const stepMs = 150 - st.speed;
-  const step = Math.floor((performance.now() - testStartedAt) / stepMs) % (GROUPS * STEPS);
-  const group = Math.floor(step / STEPS), k = step % STEPS, byRow = group < PINS, pin = byRow ? group : group - PINS;
-  frame.fill(0);
-  if (k < STEPS - 1) {
-    const members = [];
-    for (let i = 0; i < N; i++) if ((byRow ? LED_RC[i][0] : LED_RC[i][1]) === pin) members.push(i);
-    members.sort((a, b) => (byRow ? LED_RC[a][1] - LED_RC[b][1] : LED_RC[a][0] - LED_RC[b][0]));
-    for (let n = 0; n <= k && n < members.length; n++) frame[members[n]] = 255;
-  }
-  if (step !== lastTestStep) {
-    lastTestStep = step;
-    $('canvasHint').textContent = `Löt-Test: ${byRow ? 'Zeile' : 'Spalte'} ${pin}` + (k < STEPS - 1 ? `, ${k + 1} von 10` : ' fertig');
-  }
-}
-// Cortex: ein Hirnareal blitzt auf, vom Mittelpunkt laufen schwächere Wellen in den Rest
-let cortexNext = 0, cortexArea = -1, cortexFlashAt = 0;
-function renderCortex(dt) {
-  const decay = 1 + (dt >> 3);
-  for (let i = 0; i < N; i++) frame[i] = frame[i] > decay ? frame[i] - decay : 0;
-  const now = performance.now();
-  if (now >= cortexNext) {
-    let next; do { next = (Math.random() * AREAS.length) | 0; } while (next === cortexArea && AREAS.length > 1);
-    cortexArea = next;
-    cortexFlashAt = now;
-    cortexNext = now + 2600 - st.speed * 20;
-    $('canvasHint').textContent = 'Cortex: ' + AREAS[cortexArea].name;
-  }
-  const age = now - cortexFlashAt, a = AREAS[cortexArea];
-  if (age < 450) for (let i = 0; i < N; i++) if (LED_AREA[i] === cortexArea && Math.random() < 0.5) frame[i] = 255;
-  const r = (age - 200) * 0.2;
-  if (r > 0 && age < 2000) {
-    const fade = 0.4 * (1 - age / 2000);
-    for (let i = 0; i < N; i++) {
-      if (LED_AREA[i] === cortexArea) continue;
-      const d = Math.hypot(LED_XY[i][0] - a.x, LED_XY[i][1] - a.y), k = 1 - Math.abs(d - r) / 25;
-      if (k > 0) frame[i] = Math.max(frame[i], 255 * k * fade);
-    }
-  }
-}
-// Suche: Radarstrahl kreist um die Mitte (Suchen), je Node ein Herzschlag-Ring von innen nach
-// außen, schneller und heller mit der Nähe. Im Web kommen Nodes und Nähe aus den Reglern,
-// auf dem Badge aus der Signalstärke der Werbepakete.
-const CENTER = { x: 132, y: 118 };
-const ledAngle = LED_XY.map(([x, y]) => Math.atan2(y - CENTER.y, x - CENTER.x));
-const ledDist = LED_XY.map(([x, y]) => Math.hypot(x - CENTER.x, y - CENTER.y));
-function renderRadar(t, dt) {
-  const nodes = +$('simNodes').value, near = $('simNear').value / 100;
-  const decay = 3 + (dt >> 2);
-  for (let i = 0; i < N; i++) frame[i] = frame[i] > decay ? frame[i] - decay : 0;
-  const sweep = (t * (0.0012 + near * 0.0025)) % (2 * Math.PI) - Math.PI;
-  for (let i = 0; i < N; i++) {
-    let d = Math.abs(ledAngle[i] - sweep); if (d > Math.PI) d = 2 * Math.PI - d;
-    const k = 1 - d / 0.35;
-    if (k > 0) frame[i] = Math.max(frame[i], 90 * k);
-  }
-  const period = 2200 - near * 1700, amp = 0.35 + 0.65 * near;
-  for (let n = 0; n < nodes; n++) {
-    const age = (t + n * period / nodes) % period, r = age * 0.28;
-    if (age > period * 0.8) continue;
-    for (let i = 0; i < N; i++) {
-      const k = 1 - Math.abs(ledDist[i] - r) / 22;
-      if (k > 0) frame[i] = Math.max(frame[i], 255 * k * amp * (1 - age / period));
-    }
-  }
-  const hint = nodes ? `Suche: ${nodes} Badge(s), Nähe ${Math.round(near * 100)} %` : 'Suche: kein Badge in Reichweite';
-  if ($('canvasHint').textContent !== hint) $('canvasHint').textContent = hint;
-}
-let lastSim = performance.now();
-function simulate() {
-  const now = performance.now(), dt = now - lastSim, t = animTime();
-  lastSim = now;
-  switch (st.mode) {
-    case 'neurons': renderNeurons(dt); break;
-    case 'pulse': renderPulseMode(t); break;
-    case 'cortex': renderCortex(dt); break;
-    case 'radar': renderRadar(t, dt); break;
-    case 'text': renderText(t); break;
-    case 'remote': frame.set(painted); break;
-    case 'test': renderTest(); return;
-  }
-  lastTestStep = -1;
-  renderWaves();
-}
+    <footer class="hint">
+      Das Schwammhirn-Badge entstand für das <strong>Hacks on the Beach 2026</strong> in Flensburg.
+      Ein Projekt des
+      <a href="https://c3fl.de/">Chaos Computer Club Flensburg e.&nbsp;V.</a> Schaltplan, Platine,
+      Firmware und diese Seite:
+      <a href="https://github.com/chaostreff-flensburg/badge-schwammintelligenz"
+        >github.com/chaostreff-flensburg/badge-schwammintelligenz</a
+      >.
+    </footer>
 
-// Gleiche Umlaut-Ersetzung wie setText() in der Firmware
-const normalizeText = s => s.toUpperCase().replace(/Ä/g, 'A').replace(/Ö/g, 'O').replace(/Ü/g, 'U').replace(/ß/gi, 'SS').replace(/[^\x20-\x5A]/g, '?').slice(0, 63);
-
-// --- Zeichnen: Platine 1:1 aus led_map.js (board.js) ---------------------------
-const cv = $('brain'), board = createBoard(cv);
-const draw = () => board.draw(frame, connected ? 1 : st.bright / 15);
-
-// Serial-Kommandos, die den aktuellen Zustand herstellen. Endet mit Zeilenumbruch, damit das
-// Terminal auch die letzte Zeile ausführt.
-let lastCmds = '';
-function updateCommandBox() {
-  // nur, was der aktuelle Modus auch nutzt
-  const lines = [`bright ${st.bright}`];
-  if (st.mode !== 'remote') lines.push(`speed ${st.speed}`);
-  if (st.mode === 'text') lines.push(`tsize ${st.tsize}`, `ty ${st.ty}`, `text ${normalizeText($('text').value)}`);
-  if (st.mode === 'remote') lines.push('frame ' + Array.from(painted, b => b.toString(16).padStart(2, '0')).join(''));
-  const name = $('name').value.trim();
-  if (name) lines.push(`name ${name}`);
-  lines.push(`sync ${$('sync').checked ? 'on' : 'off'}`, `mode ${st.mode}`);
-  const text = lines.join('\n') + '\n';
-  if (text !== lastCmds) { lastCmds = text; $('cmds').value = text; }
-}
-$('copyCmds').onclick = async () => {
-  try { await navigator.clipboard.writeText($('cmds').value); $('copyCmds').innerHTML = 'Kopiert <i class="ic mgc_check_line"></i>'; }
-  catch { $('cmds').select(); document.execCommand('copy'); $('copyCmds').innerHTML = 'Kopiert <i class="ic mgc_check_line"></i>'; }
-  setTimeout(() => $('copyCmds').textContent = 'Kopieren', 1500);
-};
-
-function tick() {
-  if (!connected) simulate();
-  draw();
-  updateCommandBox();
-  requestAnimationFrame(tick);
-}
-
-// --- BLE -----------------------------------------------------------------------
-async function connect() {
-  try {
-    device = await navigator.bluetooth.requestDevice({
-      filters: [
-        { manufacturerData: [{ companyIdentifier: 0xffff, dataPrefix: new Uint8Array([0x53, 0x48]) }] }, // "SH" im Sync-Paket
-        { namePrefix: 'Schwammhirn' },
-      ],
-      optionalServices: [SERVICE],
-    });
-    device.addEventListener('gattserverdisconnected', onDisconnected);
-    const server = await device.gatt.connect();
-    const svc = await server.getPrimaryService(SERVICE);
-    rx = await svc.getCharacteristic(RX);
-    const tx = await svc.getCharacteristic(TX);
-    tx.addEventListener('characteristicvaluechanged', e => onNotify(new TextDecoder().decode(e.target.value)));
-    await tx.startNotifications();
-    setConnected(true);
-    log('verbunden mit ' + device.name);
-    await send('mirror on');
-    await send('status');
-  } catch (e) { log('Fehler: ' + e.message); }
-}
-function onDisconnected() { rx = null; setConnected(false); log('getrennt'); }
-function setConnected(on) {
-  connected = on;
-  $('state').textContent = on ? 'verbunden mit ' + (device?.name || 'Badge') : 'Simulation';
-  $('connect').textContent = on ? 'Trennen' : 'Mit Badge verbinden';
-  $('status').disabled = $('sendName').disabled = !on;
-  if (!on) $('peers').textContent = '';
-}
-let queue = Promise.resolve();
-function send(cmd) {
-  if (!rx) return Promise.resolve();
-  queue = queue.then(() => rx.writeValueWithResponse(new TextEncoder().encode(cmd))).catch(e => log('Senden fehlgeschlagen: ' + e.message));
-  return queue;
-}
-function onNotify(s) {
-  if (s[0] === 'F' && s.length === 1 + N * 2) {
-    if (st.mode === 'remote') return;
-    for (let i = 0; i < N; i++) frame[i] = parseInt(s.substr(1 + 2 * i, 2), 16);
-    return;
-  }
-  log('< ' + s);
-  const m = s.match(/mode=(\w+) speed=(\d+) bright=(\d+) tsize=(\d+) ty=(\d+) text=(.*) sync=(\w+) gen=\d+ id=\w+ peers=(\d+) name=(.*)$/);
-  if (m) {
-    applyMode(m[1]);
-    for (const [id, v] of [['speed', m[2]], ['bright', m[3]], ['tsize', m[4]], ['ty', m[5]]]) {
-      st[id] = +v; $(id).value = v; $(id + 'Val').textContent = v;
-    }
-    st.text = m[6]; $('text').value = m[6];
-    $('sync').checked = m[7] === 'on';
-    $('peers').textContent = m[8] + ' Badge(s) in Reichweite';
-    $('name').value = m[9];
-  }
-  const nm = s.match(/^ok name (.*)$/);
-  if (nm) { $('name').value = nm[1]; $('state').textContent = 'verbunden mit ' + nm[1]; }
-  const mm = s.match(/^(?:ok|button:) mode (\w+)/);
-  if (mm) applyMode(mm[1]);
-  if (/^ok text/.test(s)) applyMode('text');
-}
-
-// --- Bedienung ---------------------------------------------------------------------
-function applyMode(m) {
-  st.mode = m;
-  for (const b of $('modes').children) b.classList.toggle('active', b.dataset.mode === m);
-  const paint = m === 'remote';
-  $('clear').hidden = $('invert').hidden = !paint;
-  document.querySelectorAll('[data-modes]').forEach(el => el.hidden = !el.dataset.modes.split(' ').includes(m));
-  $('pulse').innerHTML = m === 'test' ? '<i class="ic mgc_refresh_anticlockwise_1_line"></i> Test neu starten' : '<i class="ic mgc_flash_line"></i> Puls';
-  $('canvasHint').textContent = paint ? 'LEDs antippen oder ziehen zum Malen.' : m === 'test' ? 'Löt-Test läuft, Meldungen im Log.' : (connected ? 'Live-Bild des Badges.' : 'Simulation. So sieht es auf dem Badge aus.');
-  if (paint) frame.set(painted);
-}
-let frameTimer = null;
-function sendFrame() {
-  frame.set(painted);
-  if (!rx || frameTimer) return;
-  frameTimer = setTimeout(() => {
-    frameTimer = null;
-    send('frame ' + Array.from(painted, b => b.toString(16).padStart(2, '0')).join(''));
-  }, 80);
-}
-const ledAt = board.ledAt;
-cv.addEventListener('pointerdown', e => {
-  if (st.mode !== 'remote') { const i = ledAt(e); if (i >= 0) { triggerWave(i); send('pulse ' + i); } return; }
-  const i = ledAt(e);
-  painting = i >= 0 && painted[i] ? 'erase' : 'paint';
-  if (i >= 0) { painted[i] = painting === 'erase' ? 0 : 255; sendFrame(); }
-});
-cv.addEventListener('pointermove', e => {
-  if (!painting || st.mode !== 'remote') return;
-  const i = ledAt(e);
-  if (i >= 0) { painted[i] = painting === 'erase' ? 0 : 255; sendFrame(); }
-});
-addEventListener('pointerup', () => painting = false);
-$('clear').onclick = () => { painted.fill(0); sendFrame(); };
-$('invert').onclick = () => { painted = painted.map(v => 255 - v); sendFrame(); };
-
-$('connect').onclick = () => device?.gatt.connected ? device.gatt.disconnect() : connect();
-$('pulse').onclick = () => { if (st.mode === 'test') { lastTestStep = -1; send('pulse'); return; } const o = (Math.random() * N) | 0; triggerWave(o); send('pulse ' + o); };
-$('status').onclick = () => send('status');
-$('sendText').onclick = () => { st.text = normalizeText($('text').value); $('text').value = st.text; applyMode('text'); send('text ' + st.text); };
-$('text').addEventListener('keydown', e => { if (e.key === 'Enter') $('sendText').click(); });
-$('text').addEventListener('input', () => { if (!connected) { st.text = normalizeText($('text').value); if (st.mode !== 'text') applyMode('text'); } });
-for (const b of $('modes').children) b.onclick = () => { applyMode(b.dataset.mode); send('mode ' + b.dataset.mode); if (b.dataset.mode === 'remote') sendFrame(); };
-const sliderTimer = {};
-for (const id of ['simNodes', 'simNear']) $(id).oninput = () => $(id + 'Val').textContent = $(id).value;
-for (const id of ['speed', 'bright', 'tsize', 'ty']) {
-  $(id).oninput = () => {
-    st[id] = +$(id).value;
-    $(id + 'Val').textContent = $(id).value;
-    if ((id === 'tsize' || id === 'ty') && st.mode !== 'text') applyMode('text');
-    clearTimeout(sliderTimer[id]);
-    sliderTimer[id] = setTimeout(() => send(id + ' ' + $(id).value), 150);
-  };
-}
-$('sendName').onclick = () => send('name ' + $('name').value.trim());
-$('name').addEventListener('keydown', e => { if (e.key === 'Enter') $('sendName').click(); });
-$('sync').onchange = () => send('sync ' + ($('sync').checked ? 'on' : 'off'));
-
-if (!navigator.bluetooth) log('Dieser Browser kann kein Web Bluetooth. Die Simulation läuft trotzdem. Zum Verbinden Chrome/Edge auf Android oder Desktop nutzen, auf iPhone „Bluefy“.');
-fetch('flash/manifest.json').then(r => r.json()).then(m => $('fwVersion').textContent = 'Version ' + m.version).catch(() => {});
-applyMode('neurons');
-tick();
-</script>
-</body>
+    <script type="module" src="/src/control/main.ts"></script>
+  </body>
 </html>

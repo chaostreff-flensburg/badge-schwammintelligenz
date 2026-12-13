@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="robots" content="noindex" />
+    <title>Schwammhirn – Bon</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta
+      name="description"
+      content="Bauteile, Lötreihenfolge und Flash-Anleitung für das Schwammhirn-Badge vom Chaos Computer Club Flensburg e.&nbsp;V."
+    />
+    <meta name="theme-color" content="#1a1a14" />
+    <link rel="canonical" href="https://schwammhirn.c3fl.de/bon" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Schwammhirn" />
+    <meta property="og:locale" content="de_DE" />
+    <meta property="og:title" content="Schwammhirn – Bon" />
+    <meta
+      property="og:description"
+      content="Bauteile, Lötreihenfolge und Flash-Anleitung für das Schwammhirn-Badge vom Chaos Computer Club Flensburg e.&nbsp;V."
+    />
+    <meta property="og:url" content="https://schwammhirn.c3fl.de/bon" />
+    <meta property="og:image" content="https://schwammhirn.c3fl.de/og-image.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="Schwammhirn – das leuchtende Gehirn-Badge vom Chaos Computer Club Flensburg e.&nbsp;V."
+    />
+    <!--
+      Bon für Thermodrucker, 102 mm Endlosrolle, nur Schwarz.
+      Passt in eine Tüte mit 14 cm Höhe, deshalb höchstens ca. 135 mm lang.
+      PDF bauen: tools/build_bon.sh (src/bon.ts misst die Länge beim Laden und setzt sie als @page)
+    -->
+  </head>
+  <body>
+    <div class="head">
+      <img src="/src/assets/bon/c3fl-logo.svg" alt="c3fl-Logo" />
+      <div>
+        <h1>Schwammhirn</h1>
+        <div class="sub">Badge „Schwammintelligenz“ · c3fl</div>
+      </div>
+    </div>
+
+    <h2>TEILE · ALLE AUF DIE RÜCKSEITE</h2>
+    <table>
+      <tbody>
+        <tr>
+          <td class="n">11×</td>
+          <td><b>Widerstand 10 Ω</b> 0805</td>
+          <td class="ref">R1 – R11</td>
+        </tr>
+        <tr>
+          <td class="n">2×</td>
+          <td><b>Widerstand 10 kΩ</b> 0805</td>
+          <td class="ref">R12, R13</td>
+        </tr>
+        <tr>
+          <td class="n">1×</td>
+          <td><b>Kondensator 1 µF</b> 0805</td>
+          <td class="ref">C1</td>
+        </tr>
+        <tr>
+          <td class="n">3×</td>
+          <td><b>Taster</b> SMD</td>
+          <td class="ref">SW1 – SW3</td>
+        </tr>
+        <tr>
+          <td class="n">1×</td>
+          <td><b>ESP32-C3-Zero</b> (USB-C zur Kante)</td>
+          <td class="ref">U1</td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="note">
+      10 Ω und 10 kΩ nicht verwechseln! Erst R und C, dann Taster, ESP32 zuletzt. Die LEDs vorne
+      sind schon bestückt.
+    </div>
+
+    <h2>FIRMWARE FLASHEN</h2>
+    <div class="flash">
+      <img src="/src/assets/bon/qr.svg" alt="QR-Code schwammhirn.c3fl.de" />
+      <div>
+        <div class="url">schwammhirn.c3fl.de</div>
+        <ol>
+          <li>Badge per USB-C an den Rechner</li>
+          <li>Chrome/Edge: „Firmware flashen“</li>
+          <li>Steuern per Bluetooth, auch am Handy</li>
+        </ol>
+        <div class="note">Taster kurz: Welle · lang: nächster Modus</div>
+      </div>
+    </div>
+
+    <div class="foot">
+      <img src="/src/assets/bon/c3fl-logo.svg" alt="" />
+      <div>
+        <div class="org">Chaos Computer Club Flensburg e.&nbsp;V.</div>
+        <div>c3fl.de · Ein Projekt vom Chaostreff Flensburg</div>
+        <div class="repo">github.com/chaostreff-flensburg/<br />badge-schwammintelligenz</div>
+      </div>
+    </div>
+
+    <script type="module" src="/src/bon.ts"></script>
+  </body>
+</html>

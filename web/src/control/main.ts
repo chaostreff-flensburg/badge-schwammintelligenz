@@ -1,0 +1,471 @@
+import 'virtual:uno.css';
+import '../shared/fonts';
+import 'esp-web-tools/dist/install-button.js';
+import '../styles/control.scss';
+import { BadgeLink } from '../shared/badgeLink';
+import { createBoard } from '../shared/board';
+import { describeError, icon, queryAll, randomIndex, requireElement, toHex } from '../shared/dom';
+import { LED_XY } from '../shared/ledMap';
+import { BadgeSimulation, isBadgeMode, normalizeBadgeText } from './simulation';
+import type { BadgeMode, BadgeSettings, RadarInput } from './simulation';
+
+type SliderKey = keyof Pick<BadgeSettings, 'speed' | 'brightness' | 'textSize' | 'textTop'>;
+
+interface SliderSetting {
+  /** Protocol command, also the id of the range input. */
+  readonly command: string;
+  readonly key: SliderKey;
+}
+
+interface FirmwareManifest {
+  readonly version: string;
+}
+
+const LED_COUNT = LED_XY.length;
+const SLIDERS: readonly SliderSetting[] = [
+  { command: 'speed', key: 'speed' },
+  { command: 'bright', key: 'brightness' },
+  { command: 'tsize', key: 'textSize' },
+  { command: 'ty', key: 'textTop' },
+];
+const SLIDER_SEND_DELAY_MS = 150;
+const PAINT_SEND_DELAY_MS = 80;
+const STATUS_PATTERN =
+  /mode=(\w+) speed=(\d+) bright=(\d+) tsize=(\d+) ty=(\d+) text=(.*) sync=(\w+) gen=\d+ id=\w+ peers=(\d+) name=(.*)$/;
+
+interface ControlElements {
+  readonly state: HTMLElement;
+  readonly connect: HTMLButtonElement;
+  readonly pulse: HTMLButtonElement;
+  readonly status: HTMLButtonElement;
+  readonly peers: HTMLElement;
+  readonly modes: HTMLElement;
+  readonly text: HTMLInputElement;
+  readonly sendText: HTMLButtonElement;
+  readonly simNodes: HTMLInputElement;
+  readonly simNodesValue: HTMLElement;
+  readonly simNear: HTMLInputElement;
+  readonly simNearValue: HTMLElement;
+  readonly canvas: HTMLCanvasElement;
+  readonly canvasHint: HTMLElement;
+  readonly clear: HTMLButtonElement;
+  readonly invert: HTMLButtonElement;
+  readonly sync: HTMLInputElement;
+  readonly name: HTMLInputElement;
+  readonly sendName: HTMLButtonElement;
+  readonly logCard: HTMLElement;
+  readonly log: HTMLElement;
+  readonly firmwareVersion: HTMLElement;
+  readonly commands: HTMLTextAreaElement;
+  readonly copyCommands: HTMLButtonElement;
+}
+
+const elements: ControlElements = {
+  state: requireElement('state', HTMLElement),
+  connect: requireElement('connect', HTMLButtonElement),
+  pulse: requireElement('pulse', HTMLButtonElement),
+  status: requireElement('status', HTMLButtonElement),
+  peers: requireElement('peers', HTMLElement),
+  modes: requireElement('modes', HTMLElement),
+  text: requireElement('text', HTMLInputElement),
+  sendText: requireElement('sendText', HTMLButtonElement),
+  simNodes: requireElement('simNodes', HTMLInputElement),
+  simNodesValue: requireElement('simNodesVal', HTMLElement),
+  simNear: requireElement('simNear', HTMLInputElement),
+  simNearValue: requireElement('simNearVal', HTMLElement),
+  canvas: requireElement('brain', HTMLCanvasElement),
+  canvasHint: requireElement('canvasHint', HTMLElement),
+  clear: requireElement('clear', HTMLButtonElement),
+  invert: requireElement('invert', HTMLButtonElement),
+  sync: requireElement('sync', HTMLInputElement),
+  name: requireElement('name', HTMLInputElement),
+  sendName: requireElement('sendName', HTMLButtonElement),
+  logCard: requireElement('logCard', HTMLElement),
+  log: requireElement('log', HTMLElement),
+  firmwareVersion: requireElement('fwVersion', HTMLElement),
+  commands: requireElement('cmds', HTMLTextAreaElement),
+  copyCommands: requireElement('copyCmds', HTMLButtonElement),
+};
+
+const settings: BadgeSettings = {
+  mode: 'neurons',
+  speed: 4,
+  brightness: 15,
+  text: 'SCHWAMMHIRN',
+  textSize: 3,
+  textTop: 6,
+};
+const frame: Uint8Array = new Uint8Array(LED_COUNT);
+const painted: Uint8Array = new Uint8Array(LED_COUNT);
+let paintAction: 'paint' | 'erase' | null = null;
+let lastCommands = '';
+let paintTimer: number | null = null;
+const sliderTimers = new Map<string, number>();
+
+const board = createBoard(elements.canvas);
+
+function setHint(hint: string): void {
+  if (elements.canvasHint.textContent !== hint) {
+    elements.canvasHint.textContent = hint;
+  }
+}
+
+function readRadar(): RadarInput {
+  return {
+    nodes: Number(elements.simNodes.value),
+    nearness: Number(elements.simNear.value) / 100,
+  };
+}
+
+const simulation = new BadgeSimulation({
+  frame,
+  settings,
+  painted,
+  readRadar,
+  onHint: setHint,
+});
+
+function appendLog(line: string): void {
+  elements.log.textContent += `${line}\n`;
+  elements.log.scrollTop = elements.log.scrollHeight;
+  elements.logCard.hidden = false;
+}
+
+const link = new BadgeLink({
+  onLine: handleBadgeLine,
+  onChange: handleConnectionChange,
+  onSendError: (error) => {
+    console.error('Sending a command to the badge failed', error);
+    appendLog(`Senden fehlgeschlagen: ${describeError(error)}`);
+  },
+});
+
+function sliderInput(command: string): HTMLInputElement {
+  return requireElement(command, HTMLInputElement);
+}
+
+function sliderValueLabel(command: string): HTMLElement {
+  return requireElement(`${command}Val`, HTMLElement);
+}
+
+function send(command: string): void {
+  void link.send(command);
+}
+
+function updateCommandBox(): void {
+  const lines: string[] = [`bright ${settings.brightness}`];
+  if (settings.mode !== 'remote') {
+    lines.push(`speed ${settings.speed}`);
+  }
+  if (settings.mode === 'text') {
+    lines.push(
+      `tsize ${settings.textSize}`,
+      `ty ${settings.textTop}`,
+      `text ${normalizeBadgeText(elements.text.value)}`,
+    );
+  }
+  if (settings.mode === 'remote') {
+    lines.push(`frame ${toHex(painted)}`);
+  }
+  const name = elements.name.value.trim();
+  if (name !== '') {
+    lines.push(`name ${name}`);
+  }
+  lines.push(`sync ${elements.sync.checked ? 'on' : 'off'}`, `mode ${settings.mode}`);
+  const text = `${lines.join('\n')}\n`;
+  if (text !== lastCommands) {
+    lastCommands = text;
+    elements.commands.value = text;
+  }
+}
+
+function tick(): void {
+  if (!link.connected) {
+    simulation.step();
+  }
+  board.draw(frame, link.connected ? 1 : settings.brightness / 15);
+  updateCommandBox();
+  requestAnimationFrame(tick);
+}
+
+function canvasHintFor(mode: BadgeMode): string {
+  if (mode === 'remote') return 'LEDs antippen oder ziehen zum Malen.';
+  if (mode === 'test') return 'Löt-Test läuft, Meldungen im Log.';
+  return link.connected ? 'Live-Bild des Badges.' : 'Simulation. So sieht es auf dem Badge aus.';
+}
+
+function applyMode(mode: BadgeMode): void {
+  settings.mode = mode;
+  for (const button of queryAll(elements.modes, 'button[data-mode]', HTMLButtonElement)) {
+    button.classList.toggle('active', button.dataset.mode === mode);
+  }
+  const paintMode = mode === 'remote';
+  elements.clear.hidden = !paintMode;
+  elements.invert.hidden = !paintMode;
+  for (const element of queryAll(document, '[data-modes]', HTMLElement)) {
+    element.hidden = !(element.dataset.modes ?? '').split(' ').includes(mode);
+  }
+  elements.pulse.innerHTML =
+    mode === 'test'
+      ? `${icon('i-mingcute-refresh-anticlockwise-1-line')} Test neu starten`
+      : `${icon('i-mingcute-flash-line')} Puls`;
+  elements.canvasHint.textContent = canvasHintFor(mode);
+  if (paintMode) {
+    frame.set(painted);
+  }
+}
+
+function setSlider(setting: SliderSetting, value: string): void {
+  settings[setting.key] = Number(value);
+  sliderInput(setting.command).value = value;
+  sliderValueLabel(setting.command).textContent = value;
+}
+
+function handleStatus(match: RegExpMatchArray): void {
+  const [, mode, speed, bright, textSize, textTop, text, sync, peers, name]: readonly (
+    | string
+    | undefined
+  )[] = match;
+  if (mode !== undefined && isBadgeMode(mode)) {
+    applyMode(mode);
+  }
+  [speed, bright, textSize, textTop].forEach((value, index) => {
+    const setting = SLIDERS[index];
+    if (setting !== undefined && value !== undefined) {
+      setSlider(setting, value);
+    }
+  });
+  settings.text = text ?? '';
+  elements.text.value = settings.text;
+  elements.sync.checked = sync === 'on';
+  elements.peers.textContent = `${peers ?? '0'} Badge(s) in Reichweite`;
+  elements.name.value = name ?? '';
+}
+
+function handleMirrorFrame(line: string): boolean {
+  if (!line.startsWith('F') || line.length !== 1 + LED_COUNT * 2) return false;
+  if (settings.mode !== 'remote') {
+    for (let index = 0; index < LED_COUNT; index += 1) {
+      frame[index] = parseInt(line.slice(1 + 2 * index, 3 + 2 * index), 16);
+    }
+  }
+  return true;
+}
+
+function handleBadgeLine(line: string): void {
+  if (handleMirrorFrame(line)) return;
+  appendLog(`< ${line}`);
+  const status: RegExpMatchArray | null = STATUS_PATTERN.exec(line);
+  if (status !== null) {
+    handleStatus(status);
+  }
+  const renamed: RegExpMatchArray | null = /^ok name (.*)$/.exec(line);
+  if (renamed?.[1] !== undefined) {
+    elements.name.value = renamed[1];
+    elements.state.textContent = `verbunden mit ${renamed[1]}`;
+  }
+  const modeChange = /^(?:ok|button:) mode (\w+)/.exec(line)?.[1];
+  if (modeChange !== undefined && isBadgeMode(modeChange)) {
+    applyMode(modeChange);
+  }
+  if (line.startsWith('ok text')) {
+    applyMode('text');
+  }
+}
+
+function handleConnectionChange(): void {
+  const connected = link.connected;
+  elements.state.textContent = connected ? `verbunden mit ${link.name}` : 'Simulation';
+  elements.connect.textContent = connected ? 'Trennen' : 'Mit Badge verbinden';
+  elements.status.disabled = !connected;
+  elements.sendName.disabled = !connected;
+  if (!connected) {
+    elements.peers.textContent = '';
+    appendLog('getrennt');
+  }
+}
+
+async function connect(): Promise<void> {
+  await link.connectBle();
+  appendLog(`verbunden mit ${link.name}`);
+  await link.send('mirror on');
+  await link.send('status');
+}
+
+function sendPaintedFrame(): void {
+  frame.set(painted);
+  if (!link.connected || paintTimer !== null) return;
+  paintTimer = window.setTimeout((): void => {
+    paintTimer = null;
+    send(`frame ${toHex(painted)}`);
+  }, PAINT_SEND_DELAY_MS);
+}
+
+function paintAt(ledIndex: number): void {
+  if (ledIndex < 0) return;
+  painted[ledIndex] = paintAction === 'erase' ? 0 : 255;
+  sendPaintedFrame();
+}
+
+async function copyCommands(): Promise<void> {
+  try {
+    await navigator.clipboard.writeText(elements.commands.value);
+  } catch (error) {
+    console.warn('Clipboard API failed, falling back to execCommand', { error });
+    elements.commands.select();
+    // oxlint-disable-next-line typescript/no-deprecated -- only fallback on insecure origins
+    document.execCommand('copy');
+  }
+  elements.copyCommands.innerHTML = `Kopiert ${icon('i-mingcute-check-line')}`;
+  window.setTimeout((): void => {
+    elements.copyCommands.textContent = 'Kopieren';
+  }, 1500);
+}
+
+function isFirmwareManifest(value: unknown): value is FirmwareManifest {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    typeof (value as Partial<Record<keyof FirmwareManifest, unknown>>).version === 'string'
+  );
+}
+
+async function showFirmwareVersion(): Promise<void> {
+  const response = await fetch(`${import.meta.env.BASE_URL}flash/manifest.json`);
+  const manifest: unknown = await response.json();
+  if (isFirmwareManifest(manifest)) {
+    elements.firmwareVersion.textContent = `Version ${manifest.version}`;
+  }
+}
+
+elements.canvas.addEventListener('pointerdown', (event) => {
+  const ledIndex = board.ledAt(event);
+  if (settings.mode !== 'remote') {
+    if (ledIndex >= 0) {
+      simulation.triggerWave(ledIndex);
+      send(`pulse ${ledIndex}`);
+    }
+    return;
+  }
+  paintAction = ledIndex >= 0 && (painted[ledIndex] ?? 0) > 0 ? 'erase' : 'paint';
+  paintAt(ledIndex);
+});
+elements.canvas.addEventListener('pointermove', (event) => {
+  if (paintAction === null || settings.mode !== 'remote') return;
+  paintAt(board.ledAt(event));
+});
+window.addEventListener('pointerup', () => {
+  paintAction = null;
+});
+elements.clear.addEventListener('click', () => {
+  painted.fill(0);
+  sendPaintedFrame();
+});
+elements.invert.addEventListener('click', () => {
+  painted.forEach((value, index) => {
+    painted[index] = 255 - value;
+  });
+  sendPaintedFrame();
+});
+
+elements.connect.addEventListener('click', () => {
+  if (link.connected) {
+    link.disconnect().catch((error: unknown) => {
+      console.error('Disconnecting failed', error);
+    });
+    return;
+  }
+  connect().catch((error: unknown) => {
+    console.warn('Connecting to the badge failed', { error });
+    appendLog(`Fehler: ${describeError(error)}`);
+  });
+});
+elements.pulse.addEventListener('click', () => {
+  if (settings.mode === 'test') {
+    simulation.restartTest();
+    send('pulse');
+    return;
+  }
+  const origin = randomIndex(LED_COUNT);
+  simulation.triggerWave(origin);
+  send(`pulse ${origin}`);
+});
+elements.status.addEventListener('click', () => {
+  send('status');
+});
+elements.sendText.addEventListener('click', () => {
+  settings.text = normalizeBadgeText(elements.text.value);
+  elements.text.value = settings.text;
+  applyMode('text');
+  send(`text ${settings.text}`);
+});
+elements.text.addEventListener('keydown', (event) => {
+  if (event.key === 'Enter') {
+    elements.sendText.click();
+  }
+});
+elements.text.addEventListener('input', () => {
+  if (link.connected) return;
+  settings.text = normalizeBadgeText(elements.text.value);
+  if (settings.mode !== 'text') {
+    applyMode('text');
+  }
+});
+for (const button of queryAll(elements.modes, 'button[data-mode]', HTMLButtonElement)) {
+  button.addEventListener('click', () => {
+    const mode = button.dataset.mode ?? '';
+    if (!isBadgeMode(mode)) return;
+    applyMode(mode);
+    send(`mode ${mode}`);
+    if (mode === 'remote') {
+      sendPaintedFrame();
+    }
+  });
+}
+elements.simNodes.addEventListener('input', () => {
+  elements.simNodesValue.textContent = elements.simNodes.value;
+});
+elements.simNear.addEventListener('input', () => {
+  elements.simNearValue.textContent = elements.simNear.value;
+});
+for (const setting of SLIDERS) {
+  const input = sliderInput(setting.command);
+  input.addEventListener('input', () => {
+    setSlider(setting, input.value);
+    if ((setting.key === 'textSize' || setting.key === 'textTop') && settings.mode !== 'text') {
+      applyMode('text');
+    }
+    window.clearTimeout(sliderTimers.get(setting.command));
+    sliderTimers.set(
+      setting.command,
+      window.setTimeout((): void => {
+        send(`${setting.command} ${input.value}`);
+      }, SLIDER_SEND_DELAY_MS),
+    );
+  });
+}
+elements.sendName.addEventListener('click', () => {
+  send(`name ${elements.name.value.trim()}`);
+});
+elements.name.addEventListener('keydown', (event) => {
+  if (event.key === 'Enter') {
+    elements.sendName.click();
+  }
+});
+elements.sync.addEventListener('change', () => {
+  send(`sync ${elements.sync.checked ? 'on' : 'off'}`);
+});
+elements.copyCommands.addEventListener('click', () => {
+  void copyCommands();
+});
+
+if (!('bluetooth' in navigator)) {
+  appendLog(
+    'Dieser Browser kann kein Web Bluetooth. Die Simulation läuft trotzdem. Zum Verbinden Chrome/Edge auf Android oder Desktop nutzen, auf iPhone „Bluefy“.',
+  );
+}
+showFirmwareVersion().catch((error: unknown) => {
+  console.warn('Could not read the firmware manifest', { error });
+});
+applyMode('neurons');
+tick();

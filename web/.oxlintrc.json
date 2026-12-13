@@ -1,0 +1,84 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "unicorn", "oxc", "import"],
+  "categories": {
+    "correctness": "error",
+    "suspicious": "error",
+    "pedantic": "warn"
+  },
+  "options": {
+    "typeAware": true
+  },
+  "env": {
+    "browser": true,
+    "es2024": true
+  },
+  "ignorePatterns": ["dist/**", "public/**", "node_modules/**"],
+  "rules": {
+    "curly": ["error", "multi-line"],
+    "eqeqeq": ["error", "always"],
+    "no-var": "error",
+    "prefer-const": "error",
+    "object-shorthand": ["error", "always"],
+    "no-param-reassign": [
+      "error",
+      {
+        "props": false
+      }
+    ],
+    "no-console": [
+      "error",
+      {
+        "allow": ["debug", "warn", "error"]
+      }
+    ],
+    "id-length": [
+      "error",
+      {
+        "min": 2,
+        "properties": "never",
+        "exceptions": ["x", "y", "T"]
+      }
+    ],
+    "typescript/no-explicit-any": "error",
+    "typescript/no-inferrable-types": "error",
+    "typescript/explicit-module-boundary-types": "error",
+    "typescript/explicit-member-accessibility": [
+      "error",
+      {
+        "accessibility": "no-public"
+      }
+    ],
+    "typescript/consistent-type-definitions": ["error", "interface"],
+    "typescript/consistent-type-imports": "error",
+    "typescript/prefer-readonly": "error",
+    "typescript/only-throw-error": [
+      "error",
+      {
+        "allow": [
+          {
+            "from": "file",
+            "name": "PyException",
+            "path": "src/types/skulpt.d.ts"
+          }
+        ]
+      }
+    ],
+    "typescript/no-floating-promises": "error",
+    "no-underscore-dangle": [
+      "error",
+      {
+        "allow": ["int_"]
+      }
+    ],
+    "typescript/prefer-readonly-parameter-types": "off",
+    "import/no-unassigned-import": "off",
+    "eslint/require-unicode-regexp": "off",
+    "eslint/max-lines": "off",
+    "eslint/max-lines-per-function": "off",
+    "import/max-dependencies": "off",
+    "unicorn/no-hex-escape": "off",
+    "unicorn/prefer-top-level-await": "off",
+    "unicorn/prefer-query-selector": "off"
+  }
+}

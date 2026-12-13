@@ -172,7 +172,7 @@ Umgesetzt, alles im Arbeitsbaum, nichts committet:
       7 Ränge, 12 Abzeichen, Level-geschafft-Fenster mit Konfetti (`web/game.js`)
 - [x] `text`, `textwidth`, `scroll` im Modul `schwamm`, Level 15 „Laufschrift: Dein Name“,
       Knopf „Namen aufs Badge“ (Firmware-Kommando `text`, bleibt gespeichert)
-- [x] Fußzeilen: Chaos Computer Club Flensburg e.V.
+- [x] Fußzeilen: Chaos Computer Club Flensburg e. V.
 - [x] Selbsttest 32/32, Bedientest Spielablauf 32/32
 - [ ] Offen wie vorher: Test mit echtem Badge (USB und Bluetooth)
 

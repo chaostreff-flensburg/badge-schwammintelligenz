@@ -1,14 +1,15 @@
 #!/bin/sh
-# Sammelt die Binaries des letzten PlatformIO-Builds nach web/flash/ und schreibt das
+# Sammelt die Binaries des letzten PlatformIO-Builds nach web/public/flash/ und schreibt das
 # Manifest für ESP Web Tools. Vorher: pio run. Danach committen, dann kann jeder unter
 # https://schwammhirn.c3fl.de/ im Browser flashen.
 set -e
 cd "$(dirname "$0")/.."
 BUILD=.pio/build/esp32c3zero
 BOOT_APP0=$(find ~/.platformio/packages/framework-arduinoespressif32 -name boot_app0.bin | head -1)
-VERSION=$(git describe --always --dirty) # vor dem Kopieren, sonst macht web/flash den Baum "dirty"
-cp "$BUILD/bootloader.bin" "$BUILD/partitions.bin" "$BUILD/firmware.bin" "$BOOT_APP0" web/flash/
-cat > web/flash/manifest.json <<JSON
+FLASH=web/public/flash
+VERSION=$(git describe --always --dirty) # vor dem Kopieren, sonst macht $FLASH den Baum "dirty"
+cp "$BUILD/bootloader.bin" "$BUILD/partitions.bin" "$BUILD/firmware.bin" "$BOOT_APP0" "$FLASH/"
+cat > "$FLASH/manifest.json" <<JSON
 {
   "name": "Schwammhirn",
   "version": "$VERSION",
@@ -26,4 +27,4 @@ cat > web/flash/manifest.json <<JSON
   ]
 }
 JSON
-echo "web/flash/ aktualisiert, Version $VERSION"
+echo "$FLASH/ aktualisiert, Version $VERSION"

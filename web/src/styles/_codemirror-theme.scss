@@ -1,0 +1,71 @@
+// Editor colors, also used for static examples rendered with runMode.
+.cm-s-schwamm {
+  &.CodeMirror {
+    background: #111;
+    color: var(--fg);
+  }
+
+  .CodeMirror-gutters {
+    background: #161610;
+    border-right: 1px solid #2a2a20;
+  }
+
+  .CodeMirror-linenumber {
+    color: #5c5845;
+  }
+
+  .CodeMirror-cursor {
+    border-left: 2px solid var(--yel);
+  }
+
+  .CodeMirror-selected,
+  &.CodeMirror-focused .CodeMirror-selected {
+    background: #3d3a22;
+  }
+
+  .CodeMirror-matchingbracket {
+    color: var(--yel) !important;
+    text-decoration: underline;
+  }
+
+  .cm-keyword {
+    color: #ff9e64;
+    font-weight: 600;
+  }
+
+  .cm-builtin {
+    color: var(--blue);
+  }
+
+  .cm-def {
+    color: #ffd479;
+  }
+
+  .cm-string {
+    color: #a5e07a;
+  }
+
+  .cm-number,
+  .cm-atom {
+    color: #c792ea;
+  }
+
+  .cm-comment {
+    color: #8a8468;
+    font-style: italic;
+  }
+
+  .cm-operator,
+  .cm-variable,
+  .cm-variable-2 {
+    color: #f2e9c9;
+  }
+
+  .cm-property {
+    color: #9ad0c2;
+  }
+}
+
+.cm-errline {
+  background: #5a1f1a !important;
+}
