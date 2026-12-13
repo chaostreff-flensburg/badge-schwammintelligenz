@@ -8,10 +8,6 @@ import type { PendingTimer } from './python';
  * Builds the members of the Python module `schwamm` for the current run in `Sk.schwammHost`.
  * @throws {Error} If no run host is set.
  */
-function textWidth(text: string, size: number): number {
-  return text.length > 0 ? text.length * 6 * size - size : 0;
-}
-
 export function schwammModule(): Record<string, PyObject> {
   const host = Sk.schwammHost;
   if (host === undefined) throw new Error('schwamm module loaded without a run host');
@@ -26,6 +22,11 @@ export function schwammModule(): Record<string, PyObject> {
     bool: 'True/False',
     dict: 'ein Wörterbuch',
   };
+
+  // Must stay inside: this function is stringified for Skulpt, outer helpers would be missing.
+  // oxlint-disable-next-line unicorn/consistent-function-scoping
+  const textWidth = (text: string, size: number): number =>
+    text.length > 0 ? text.length * 6 * size - size : 0;
 
   const assertAlive = (): void => {
     if (host.dead) throw new Error('schwamm-stop');
