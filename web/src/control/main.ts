@@ -3,8 +3,24 @@ import '../shared/fonts';
 import 'esp-web-tools/dist/install-button.js';
 import '../styles/control.scss';
 import { BadgeLink } from '../shared/badgeLink';
+import type { ConnectionKind } from '../shared/badgeLink';
 import { createBoard } from '../shared/board';
-import { describeError, icon, queryAll, randomIndex, requireElement, toHex } from '../shared/dom';
+import {
+  describeError,
+  icon,
+  isDomException,
+  queryAll,
+  randomIndex,
+  requireElement,
+  toHex,
+} from '../shared/dom';
+import {
+  compareVersions,
+  LEGACY_PROTOCOL,
+  parseVersionReply,
+  USB_MIRROR_PROTOCOL,
+} from '../shared/firmwareVersion';
+import type { BadgeVersion } from '../shared/firmwareVersion';
 import { LED_XY } from '../shared/ledMap';
 import { BadgeSimulation, isBadgeMode, normalizeBadgeText } from './simulation';
 import type { BadgeMode, BadgeSettings, RadarInput } from './simulation';
@@ -36,6 +52,7 @@ const STATUS_PATTERN =
 interface ControlElements {
   readonly state: HTMLElement;
   readonly connect: HTMLButtonElement;
+  readonly connectUsb: HTMLButtonElement;
   readonly pulse: HTMLButtonElement;
   readonly status: HTMLButtonElement;
   readonly peers: HTMLElement;
@@ -63,6 +80,7 @@ interface ControlElements {
 const elements: ControlElements = {
   state: requireElement('state', HTMLElement),
   connect: requireElement('connect', HTMLButtonElement),
+  connectUsb: requireElement('connectUsb', HTMLButtonElement),
   pulse: requireElement('pulse', HTMLButtonElement),
   status: requireElement('status', HTMLButtonElement),
   peers: requireElement('peers', HTMLElement),
@@ -100,6 +118,10 @@ const painted: Uint8Array = new Uint8Array(LED_COUNT);
 let paintAction: 'paint' | 'erase' | null = null;
 let lastCommands = '';
 let paintTimer: number | null = null;
+/** Version of the connected badge; null until it answered, `legacy` for firmware before 1.1.0. */
+let badgeVersion: BadgeVersion | 'legacy' | null = null;
+/** Firmware version offered by the flash button, from the manifest. */
+let offeredFirmware: string | null = null;
 const sliderTimers = new Map<string, number>();
 
 const board = createBoard(elements.canvas);
@@ -179,11 +201,22 @@ function updateCommandBox(): void {
   }
 }
 
+/** Whether the badge streams its framebuffer. The firmware mirrors only over Bluetooth. */
+function badgeProtocol(): number | null {
+  if (badgeVersion === null) return null;
+  return badgeVersion === 'legacy' ? LEGACY_PROTOCOL : badgeVersion.protocol;
+}
+
+function hasLiveImage(): boolean {
+  if (link.kind === 'ble') return true;
+  return link.kind === 'usb' && (badgeProtocol() ?? 0) >= USB_MIRROR_PROTOCOL;
+}
+
 function tick(): void {
-  if (!link.connected) {
+  if (!hasLiveImage()) {
     simulation.step();
   }
-  board.draw(frame, link.connected ? 1 : settings.brightness / 15);
+  board.draw(frame, hasLiveImage() ? 1 : settings.brightness / 15);
   updateCommandBox();
   requestAnimationFrame(tick);
 }
@@ -191,7 +224,12 @@ function tick(): void {
 function canvasHintFor(mode: BadgeMode): string {
   if (mode === 'remote') return 'LEDs antippen oder ziehen zum Malen.';
   if (mode === 'test') return 'Löt-Test läuft, Meldungen im Log.';
-  return link.connected ? 'Live-Bild des Badges.' : 'Simulation. So sieht es auf dem Badge aus.';
+  if (hasLiveImage()) return 'Live-Bild des Badges.';
+  if (link.connected && badgeVersion !== null) {
+    return 'Simulation. Diese Firmware sendet über USB kein Live-Bild, unten neu flashen.';
+  }
+  if (link.connected) return 'Simulation, bis das Badge antwortet.';
+  return 'Simulation. So sieht es auf dem Badge aus.';
 }
 
 function applyMode(mode: BadgeMode): void {
@@ -252,8 +290,23 @@ function handleMirrorFrame(line: string): boolean {
   return true;
 }
 
+function handleVersionReply(line: string): boolean {
+  const version = parseVersionReply(line);
+  if (version === null) return false;
+  badgeVersion = version;
+  if (version === 'legacy') {
+    appendLog('Badge-Firmware ist älter als 1.1.0. Für das Live-Bild über USB unten neu flashen.');
+  } else {
+    appendLog(`Badge-Firmware ${version.firmware} (Protokoll ${version.protocol})`);
+  }
+  setHint(canvasHintFor(settings.mode));
+  showFirmwareInfo();
+  return true;
+}
+
 function handleBadgeLine(line: string): void {
   if (handleMirrorFrame(line)) return;
+  if (handleVersionReply(line)) return;
   appendLog(`< ${line}`);
   const status: RegExpMatchArray | null = STATUS_PATTERN.exec(line);
   if (status !== null) {
@@ -275,8 +328,18 @@ function handleBadgeLine(line: string): void {
 
 function handleConnectionChange(): void {
   const connected = link.connected;
-  elements.state.textContent = connected ? `verbunden mit ${link.name}` : 'Simulation';
-  elements.connect.textContent = connected ? 'Trennen' : 'Mit Badge verbinden';
+  badgeVersion = null;
+  showFirmwareInfo();
+  if (link.kind === 'usb') {
+    elements.state.textContent = 'verbunden per USB';
+  } else {
+    elements.state.textContent = connected ? `verbunden mit ${link.name}` : 'Simulation';
+  }
+  elements.connect.innerHTML = connected
+    ? `${icon('i-mingcute-close-circle-line')} Trennen`
+    : `${icon('i-mingcute-bluetooth-line')} Per Bluetooth verbinden`;
+  elements.connectUsb.hidden = connected;
+  elements.canvasHint.textContent = canvasHintFor(settings.mode);
   elements.status.disabled = !connected;
   elements.sendName.disabled = !connected;
   if (!connected) {
@@ -285,11 +348,26 @@ function handleConnectionChange(): void {
   }
 }
 
-async function connect(): Promise<void> {
-  await link.connectBle();
-  appendLog(`verbunden mit ${link.name}`);
+async function connect(kind: ConnectionKind): Promise<void> {
+  if (kind === 'usb') {
+    await link.connectUsb();
+    appendLog('verbunden per USB');
+  } else {
+    await link.connectBle();
+    appendLog(`verbunden mit ${link.name}`);
+  }
+  // Firmware before 1.1.0 answers "err unknown: version" and mirrors only over Bluetooth.
+  await link.send('version');
   await link.send('mirror on');
   await link.send('status');
+}
+
+function startConnecting(kind: ConnectionKind): void {
+  connect(kind).catch((error: unknown) => {
+    if (isDomException(error, 'NotFoundError')) return;
+    console.warn('Connecting to the badge failed', { kind, error });
+    appendLog(`Fehler: ${describeError(error)}`);
+  });
 }
 
 function sendPaintedFrame(): void {
@@ -330,11 +408,27 @@ function isFirmwareManifest(value: unknown): value is FirmwareManifest {
   );
 }
 
-async function showFirmwareVersion(): Promise<void> {
+function showFirmwareInfo(): void {
+  const parts: string[] = [];
+  if (offeredFirmware !== null) {
+    parts.push(`Version ${offeredFirmware}`);
+  }
+  if (badgeVersion === 'legacy') {
+    parts.push('Badge: ältere Firmware, Update empfohlen');
+  } else if (badgeVersion !== null) {
+    const outdated =
+      offeredFirmware !== null && compareVersions(badgeVersion.firmware, offeredFirmware) < 0;
+    parts.push(`Badge: ${badgeVersion.firmware}${outdated ? ', Update verfügbar' : ''}`);
+  }
+  elements.firmwareVersion.textContent = parts.join(' · ');
+}
+
+async function loadOfferedFirmware(): Promise<void> {
   const response = await fetch(`${import.meta.env.BASE_URL}flash/manifest.json`);
   const manifest: unknown = await response.json();
   if (isFirmwareManifest(manifest)) {
-    elements.firmwareVersion.textContent = `Version ${manifest.version}`;
+    offeredFirmware = manifest.version;
+    showFirmwareInfo();
   }
 }
 
@@ -368,17 +462,25 @@ elements.invert.addEventListener('click', () => {
   sendPaintedFrame();
 });
 
+async function disconnect(): Promise<void> {
+  if (link.kind === 'usb') {
+    // Over USB the badge cannot tell that the page went away, so stop the stream explicitly.
+    await link.send('mirror off');
+  }
+  await link.disconnect();
+}
+
 elements.connect.addEventListener('click', () => {
   if (link.connected) {
-    link.disconnect().catch((error: unknown) => {
+    disconnect().catch((error: unknown) => {
       console.error('Disconnecting failed', error);
     });
     return;
   }
-  connect().catch((error: unknown) => {
-    console.warn('Connecting to the badge failed', { error });
-    appendLog(`Fehler: ${describeError(error)}`);
-  });
+  startConnecting('ble');
+});
+elements.connectUsb.addEventListener('click', () => {
+  startConnecting('usb');
 });
 elements.pulse.addEventListener('click', () => {
   if (settings.mode === 'test') {
@@ -460,11 +562,17 @@ elements.copyCommands.addEventListener('click', () => {
 });
 
 if (!('bluetooth' in navigator)) {
+  elements.connect.disabled = true;
+  elements.connect.title = 'Dieser Browser kann kein Web Bluetooth.';
   appendLog(
     'Dieser Browser kann kein Web Bluetooth. Die Simulation läuft trotzdem. Zum Verbinden Chrome/Edge auf Android oder Desktop nutzen, auf iPhone „Bluefy“.',
   );
 }
-showFirmwareVersion().catch((error: unknown) => {
+if (!('serial' in navigator)) {
+  elements.connectUsb.disabled = true;
+  elements.connectUsb.title = 'USB geht nur in Chrome oder Edge am Computer.';
+}
+loadOfferedFirmware().catch((error: unknown) => {
   console.warn('Could not read the firmware manifest', { error });
 });
 applyMode('neurons');
