@@ -152,7 +152,7 @@
     <div class="card">
       <div class="row">
         <esp-web-install-button manifest="/flash/manifest.json">
-          <button slot="activate">
+          <button slot="activate" id="flashButton">
             <i class="ic i-mingcute-download-2-line" aria-hidden="true"></i> Firmware flashen
           </button>
           <span slot="unsupported" class="hint"
@@ -161,6 +161,9 @@
           <span slot="not-allowed" class="hint">Flashen braucht HTTPS.</span>
         </esp-web-install-button>
         <span class="hint" id="fwVersion"></span>
+        <button id="showChangelog">
+          <i class="ic i-mingcute-sparkles-line" aria-hidden="true"></i> Was ist neu
+        </button>
       </div>
       <p class="hint flash-note">
         Badge per USB anstecken, Button drücken, Port wählen. Keine Installation nötig, die Firmware
@@ -238,6 +241,19 @@
         >github.com/chaostreff-flensburg/badge-schwammintelligenz</a
       >.
     </footer>
+
+    <dialog id="changelogDlg" aria-labelledby="changelogTitle">
+      <h2 id="changelogTitle"></h2>
+      <p id="changelogIntro"></p>
+      <div id="changelogBody" class="changelog"></div>
+      <p class="hint" id="changelogFlashHint" hidden></p>
+      <div class="row dialog-actions">
+        <button class="primary" id="changelogFlash" hidden>
+          <i class="ic i-mingcute-download-2-line" aria-hidden="true"></i> Jetzt flashen
+        </button>
+        <button id="changelogClose">Schließen</button>
+      </div>
+    </dialog>
 
     <script type="module" src="/src/control/main.ts"></script>
   </body>

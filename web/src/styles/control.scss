@@ -247,3 +247,89 @@ footer {
     }
   }
 }
+
+button.primary {
+  background: var(--yel);
+  color: #111;
+  border-color: var(--yel);
+
+  &:hover {
+    background: #f5d24a;
+  }
+}
+
+dialog {
+  background: var(--card);
+  color: var(--fg);
+  border: 2px solid var(--yel);
+  border-radius: 16px;
+  padding: 20px 22px;
+  width: min(560px, 94vw);
+  max-height: 88vh;
+  box-shadow: 0 20px 60px #000c;
+
+  &::backdrop {
+    background: #000b;
+  }
+
+  h2 {
+    margin: 0 0 8px;
+    font-size: 1.2rem;
+  }
+
+  a {
+    color: var(--blue);
+  }
+}
+
+.dialog-actions {
+  justify-content: flex-end;
+  margin-top: 14px;
+}
+
+.changelog {
+  max-height: 55vh;
+  overflow-y: auto;
+
+  h3 {
+    margin: 14px 0 4px;
+    font-size: 1rem;
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+
+    small {
+      color: var(--dim);
+      font-weight: normal;
+    }
+  }
+
+  h4 {
+    margin: 10px 0 2px;
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--dim);
+  }
+
+  ul {
+    margin: 0;
+    padding-left: 20px;
+  }
+
+  li {
+    margin: 4px 0;
+  }
+
+  .highlights {
+    list-style: none;
+    padding: 0;
+
+    li {
+      background: #f0c4191a;
+      border-left: 3px solid var(--yel);
+      border-radius: 6px;
+      padding: 8px 10px;
+    }
+  }
+}

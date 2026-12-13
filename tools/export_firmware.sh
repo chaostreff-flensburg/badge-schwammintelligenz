@@ -9,6 +9,13 @@ BOOT_APP0=$(find ~/.platformio/packages/framework-arduinoespressif32 -name boot_
 FLASH=web/public/flash
 VERSION=$(sed -n 's/^#define FIRMWARE_VERSION "\(.*\)"$/\1/p' firmware/version.h)
 [ -n "$VERSION" ] || { echo "FIRMWARE_VERSION fehlt in firmware/version.h" >&2; exit 1; }
+# Der oberste Eintrag in firmware/CHANGELOG.yml speist das Popup „Neue Firmware“ der Web-Seite.
+CHANGELOG_VERSION=$(sed -n "s/^- version: '\(.*\)'$/\1/p" firmware/CHANGELOG.yml | head -1)
+[ "$CHANGELOG_VERSION" = "$VERSION" ] || {
+  echo "firmware/CHANGELOG.yml: oberster Eintrag ist '$CHANGELOG_VERSION', version.h sagt '$VERSION'." >&2
+  echo "Erst einen Changelog-Eintrag für $VERSION anlegen." >&2
+  exit 1
+}
 BUILD_ID=$(git describe --always --dirty) # vor dem Kopieren, sonst macht $FLASH den Baum "dirty"
 cp "$BUILD/bootloader.bin" "$BUILD/partitions.bin" "$BUILD/firmware.bin" "$BOOT_APP0" "$FLASH/"
 cat > "$FLASH/manifest.json" <<JSON
