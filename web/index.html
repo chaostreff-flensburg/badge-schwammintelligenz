@@ -39,7 +39,12 @@
     </h1>
 
     <div class="card row">
-      <button id="connect">Mit Badge verbinden</button>
+      <button id="connect">
+        <i class="ic i-mingcute-bluetooth-line" aria-hidden="true"></i> Per Bluetooth verbinden
+      </button>
+      <button id="connectUsb">
+        <i class="ic i-mingcute-usb-line" aria-hidden="true"></i> Per USB verbinden
+      </button>
       <button id="pulse"><i class="ic i-mingcute-flash-line" aria-hidden="true"></i> Puls</button>
       <button id="status" disabled>Status</button>
       <span class="hint" id="peers"></span>
@@ -165,7 +170,7 @@
     <p class="hint">
       Ohne Verbindung läuft hier dieselbe Animation wie auf dem Badge als Simulation. Web Bluetooth
       läuft in Chrome/Edge auf Android, Windows, macOS und Linux. Auf dem iPhone braucht es den
-      Browser „Bluefy“.
+      Browser „Bluefy“. USB geht in Chrome/Edge am Computer.
     </p>
     <div class="card">
       <details>

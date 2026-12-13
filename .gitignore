@@ -49,3 +49,17 @@ fp-info-cache
 # PlatformIO
 .pio/
 __pycache__/
+
+# PlatformIO: temporäre .ino-Umwandlung beim Build
+firmware/*.ino.cpp
+
+# Editor (VS Code mit pioarduino, clangd): generiert, mit absoluten Pfaden.
+# extensions.json bleibt drin, sie empfiehlt die pioarduino-Erweiterung.
+.vscode/*
+!.vscode/extensions.json
+compile_commands.json
+.cache/
+
+# Betriebssystem
+.DS_Store
+Thumbs.db

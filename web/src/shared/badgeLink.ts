@@ -140,6 +140,9 @@ export class BadgeLink {
     };
     navigator.serial.addEventListener('disconnect', this.usbDisconnectListener);
     this.handleOpened('usb', 'USB');
+    // An empty line ends whatever a previous session left in the badge's input buffer, so the
+    // first real command is not garbled.
+    void this.send('');
     void this.send('status');
   }
 
